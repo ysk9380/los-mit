@@ -21,7 +21,7 @@ test("a missing document: the reviewer sees the document agent's steps and who f
   await page.goto(`/reviewer/case/${AGENT_CASES.missing.ref}`);
   await expect(page.getByRole("heading", { name: "Agent activity" })).toBeVisible();
   await expect(page.getByText(/Document agent \(/)).toBeVisible();
-  await expect(page.getByText(/^Step 1: /).first()).toBeVisible();
+  await expect(page.getByRole("table", { name: "Steps taken" }).first()).toBeVisible();
   await expect(page.getByText(/Found by: (agent and checks|checks)/).first()).toBeVisible();
   net.assertOnlyApi();
 });

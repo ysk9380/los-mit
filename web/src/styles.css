@@ -39,3 +39,8 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 0.4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 .scroll-x { overflow-x: auto; }
 @media (max-width: 640px) { main { padding: 0.5rem; } input, select, textarea { width: 100%; } .attach-row { flex-direction: column; align-items: flex-start; } }
+table.nested { margin: 0; font-size: 0.92em; } table.nested th, table.nested td { padding: 0.2rem 0.4rem; }
+table.nested th { font-weight: 600; color: var(--muted); }
+table.agent-steps caption, table.agent-claims caption { text-align: left; font-weight: 600; padding: 0.4rem 0; }
+table.agent-claims { margin-top: 0.75rem; }
+.muted { color: var(--muted); }
