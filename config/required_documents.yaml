@@ -1,0 +1,16 @@
+# Which documents a case needs. The data store does not list absent documents, so "missing" is detected against this.
+# Derived from the visible fields of the development cases (income source lines and the submitted hardship code);
+# it reproduces every core development case's document set. Disposition documents (short sale, deed in lieu) are out
+# of scope. Calibrated on development data, unverified. reviewed_by / reviewed_on: a person fills in (task T077).
+reviewed_by: null
+reviewed_on: null
+always: [FORM_710_UBAF, HARDSHIP_LETTER, BANK_STATEMENT_M1, BANK_STATEMENT_M2, IRS_4506C]
+per_income_source_document: true        # each income line's source document is required
+with_document:                          # when this document is required, these are required too
+  PAYSTUB_1: [PAYSTUB_2]
+  PROFIT_LOSS_STATEMENT: [TAX_RETURN_1040]
+by_hardship_code:
+  DIVORCE_SEPARATION: [DIVORCE_DECREE]
+  DEATH_OF_BORROWER_OR_EARNER: [DEATH_CERTIFICATE]
+  LONG_TERM_DISABILITY: [DISABILITY_AWARD_LETTER]
+  DISASTER: [FEMA_ASSISTANCE_NOTICE]

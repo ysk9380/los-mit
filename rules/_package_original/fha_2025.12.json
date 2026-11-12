@@ -1,0 +1,116 @@
+{
+  "rule_set_id": "FHA-LM",
+  "investor": "FHA",
+  "version": "2025.12",
+  "effective_date": "2025-10-01",
+  "supersedes": "2025.06",
+  "source_notes": "Synthetic reference implementation modeled on HUD Handbook 4000.1 III.A.2 and Mortgagee Letters 2025-06 / 2025-12 (one permanent home retention option per 24 months). Confirm every value in the primary source.",
+  "verify_against_primary_source": true,
+  "evaluation_hierarchy": {
+    "TEMPORARY_RESOLVED": [
+      "REPAYMENT_PLAN",
+      "FHA_STANDALONE_PARTIAL_CLAIM",
+      "FHA_40YR_MOD",
+      "FHA_MOD_PARTIAL_CLAIM"
+    ],
+    "TEMPORARY_ONGOING": [
+      "FORBEARANCE"
+    ],
+    "DISASTER": [
+      "DISASTER_FORBEARANCE",
+      "FHA_STANDALONE_PARTIAL_CLAIM",
+      "FHA_MOD_PARTIAL_CLAIM"
+    ],
+    "PERMANENT": [
+      "FHA_40YR_MOD",
+      "FHA_MOD_PARTIAL_CLAIM",
+      "FHA_PRE_FORECLOSURE_SALE",
+      "FHA_DEED_IN_LIEU"
+    ],
+    "IMMINENT_DEFAULT": [
+      "FHA_MOD_PARTIAL_CLAIM",
+      "FHA_PRE_FORECLOSURE_SALE",
+      "FHA_DEED_IN_LIEU"
+    ]
+  },
+  "parameters": {
+    "fha_mod_interest_rate": 0.0625,
+    "fha_mod_term_months": 480,
+    "fha_target_pi_reduction": 0.25,
+    "partial_claim_max_pct_of_upb": 0.25,
+    "permanent_option_lookback_months": 24,
+    "min_payments_since_origination": 4,
+    "repayment_plan_max_months": 6,
+    "repayment_plan_max_payment_pct_of_contractual": 1.5,
+    "forbearance_informal_max_months": 3,
+    "forbearance_formal_max_months": 6,
+    "disaster_forbearance_max_months": 12,
+    "affordability_max_housing_ratio": 0.4,
+    "pfs_min_net_proceeds_pct_of_value": 0.84,
+    "pfs_borrower_consideration": 3000,
+    "dil_borrower_consideration": 2000,
+    "owner_occupancy_required": true
+  },
+  "rules": [
+    {
+      "rule_id": "FHA-ELIG-001",
+      "option": "ALL",
+      "description": "FHA-insured first lien; borrower occupies property as principal residence",
+      "guide_ref": "4000.1 III.A.2.k"
+    },
+    {
+      "rule_id": "FHA-ELIG-002",
+      "option": "PERMANENT",
+      "description": "No permanent home retention option completed within prior 24 months",
+      "guide_ref": "ML 2025-12"
+    },
+    {
+      "rule_id": "FHA-RPP-001",
+      "option": "REPAYMENT_PLAN",
+      "description": "Arrears repaid within <= 6 months at <= 150% of contractual payment",
+      "guide_ref": "4000.1 III.A.2.k.ii"
+    },
+    {
+      "rule_id": "FHA-FB-001",
+      "option": "FORBEARANCE",
+      "description": "Ongoing temporary hardship; informal <= 3 months, formal <= 6 months",
+      "guide_ref": "4000.1 III.A.2.k.ii"
+    },
+    {
+      "rule_id": "FHA-PC-001",
+      "option": "FHA_STANDALONE_PARTIAL_CLAIM",
+      "description": "Borrower can resume pre-default payment; arrears <= remaining partial claim cap (25% of UPB less prior PCs)",
+      "guide_ref": "ML 2025-06"
+    },
+    {
+      "rule_id": "FHA-PC-002",
+      "option": "FHA_STANDALONE_PARTIAL_CLAIM",
+      "description": "At least 4 full monthly payments made since origination",
+      "guide_ref": "ML 2025-06"
+    },
+    {
+      "rule_id": "FHA-MOD-001",
+      "option": "FHA_40YR_MOD",
+      "description": "Capitalize arrears; rate = FHA mod rate; term 480; selected when target P&I reduction is met without a partial claim, or when partial claim capacity is exhausted and P&I does not increase",
+      "guide_ref": "ML 2025-06"
+    },
+    {
+      "rule_id": "FHA-MOD-002",
+      "option": "FHA_MOD_PARTIAL_CLAIM",
+      "description": "Combination: 40-year mod plus partial claim principal deferment up to cap to reach target P&I reduction",
+      "guide_ref": "ML 2025-06"
+    },
+    {
+      "rule_id": "FHA-PFS-001",
+      "option": "FHA_PRE_FORECLOSURE_SALE",
+      "description": "Not eligible for retention; net proceeds >= 84% of as-is value; arm's-length",
+      "guide_ref": "4000.1 III.A.2.l"
+    },
+    {
+      "rule_id": "FHA-DIL-001",
+      "option": "FHA_DEED_IN_LIEU",
+      "description": "Failed PFS marketing or ineligible; marketable title; property vacant or vacating",
+      "guide_ref": "4000.1 III.A.2.m"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "rule_set_id": "REGX-1024.41",
+  "version": "2014-framework",
+  "effective_date": "2014-01-10",
+  "alt_framework": "2026-proposed (switchable; status of final rule to be confirmed by course)",
+  "parameters": {
+    "acknowledgment_business_days": 5,
+    "evaluation_calendar_days": 30,
+    "protection_days_before_sale": 37,
+    "appeal_rights_days_before_sale": 90,
+    "acknowledgment_required_days_before_sale": 45,
+    "appeal_window_days": 14,
+    "first_notice_min_dpd": 120,
+    "borrower_acceptance_window_days": 14
+  }
+}

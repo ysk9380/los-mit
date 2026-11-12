@@ -1,0 +1,31 @@
+# Agent limits and tool allow-lists (spec 005). Starting values taken from the spike (research R1), NOT confirmed by the
+# measured report yet. An agent may call only the tools listed for it; nothing here can approve, deny, finalize or send.
+# reviewed_by / reviewed_on: a person fills these in (task T063).
+reviewed_by: null
+reviewed_on: null
+
+agents:
+  document:
+    enabled: true
+    model_role: main
+    max_steps: 10
+    time_limit_s: 60
+    tools: [required_documents, list_documents, check_completeness, check_staleness, check_legibility, find_conflicts, scan_instructions]
+  hardship_income:
+    enabled: true
+    model_role: main
+    max_steps: 8
+    time_limit_s: 60
+    tools: [get_application_facts, map_hardship_code, read_hardship_letter, list_income_lines, reconcile_income]
+  options:
+    enabled: true
+    model_role: main
+    max_steps: 6
+    time_limit_s: 60
+    tools: [get_eligibility_result, evaluate_eligibility, compute_terms, get_rule_version]
+  assistant:
+    enabled: true
+    model_role: main
+    max_steps: 6
+    time_limit_s: 45
+    tools: [get_case_summary, get_term, get_rule_result, get_document_fact, list_findings, get_deadlines, get_review_history]

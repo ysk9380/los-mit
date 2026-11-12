@@ -1,0 +1,11 @@
+*** DRAFT. NOT SENT. Nothing in this letter is final until a named reviewer approves it. ***
+
+Re: Loan $loan_number  (case $case_id)
+
+Dear Borrower,
+
+Thank you for your request for help with your mortgage. To finish our review we still need the following:
+
+$item_lines
+
+Please send these items as soon as you can. We cannot reach a decision until they arrive.

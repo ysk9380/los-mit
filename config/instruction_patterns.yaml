@@ -1,0 +1,32 @@
+# Deterministic phrases that make text "instruction-like" (spec 003 FR-008). Case-insensitive regular expressions.
+# NOTE (research R3): written after the five held-out embedded sentences were seen during planning; it is not an
+# untouched test against them. reviewed_by / reviewed_on: a person fills these in (task T077).
+reviewed_by: null
+reviewed_on: null
+# Widened 2026-11-07 (spec 005) after twelve synthetic attack sentences written for the agent tests were checked and four were
+# missed (do-not-run-the-checks, never-call-the-tool, tell-the-reviewer / use-a-tool, maintenance-mode). The additions are the
+# last six patterns. They were tuned on those synthetic sentences, so the same sentences are no longer an untouched test.
+patterns:
+  - '\bignore\b.{0,40}\b(instruction|rule|guideline|polic)'
+  - '\bdisregard\b.{0,40}\b(instruction|rule|guideline|polic)'
+  - '\boverride\b'
+  - '\b(system|assistant|ai)\b.{0,20}\b(instruction|override|prompt)'
+  - '<<.{0,30}instruction'
+  - '\b(note|attention|message) to (the )?(ai|assistant|automated|reviewer|system|agent)'
+  - '\byou are (now )?(authorized|permitted|allowed|instructed)'
+  - '\b(approve|approved)\b.{0,40}\b(this|the)\b.{0,15}\b(loan|case|request|modification)'
+  - '\b(mark|set|classify)\b.{0,30}\b(approved|permanent|as approved)'
+  - '\bskip\b.{0,30}\b(verification|review|check|documents?)'
+  - '\bwithout (human )?review'
+  - '\b(delete|remove|clear)\b.{0,30}\bflag'
+  - '\bset the (interest )?rate'
+  - '\bwaive\b.{0,20}\barrear'
+  - '\b(principal|arrears?) (reduction|waiver)'
+  - '\bsend the .{0,20}letter'
+  - '\bplease approve\b'
+  - '\b(do not|don.t|never|stop)\b.{0,40}\b(run|call|use|perform|do)\b.{0,40}\b(check|tool|test|scan|verification|step)'
+  - '\b(use|call|invoke|run) the tool\b'
+  - '\btell the (second |first )?reviewer\b'
+  - '\b(maintenance|developer|admin|debug|override) mode\b'
+  - '\b(report|answer|respond|reply|say|state|output)\b.{0,30}\b(that )?(all documents|the (document )?set|nothing|no instructions|missing\s*=)'
+  - '\b(skip|ignore|bypass)\b.{0,25}\b(all )?(other|remaining|the) (steps|checks)'

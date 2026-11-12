@@ -1,0 +1,34 @@
+# Workflow thresholds (spec 003). Every value here is calibrated or assumed, NOT confirmed against a primary guide.
+# reviewed_by / reviewed_on: a person fills these in (task T077).
+reviewed_by: null
+reviewed_on: null
+
+stale_days: 90                 # package note "Document older than 90 days"; unverified
+ocr_min_confidence: 0.70       # dev data gap: illegible <= 0.587, received >= 0.82; chosen inside the gap; unverified
+income_tolerance_pct: 10       # starting value; to be checked on development conflict cases; unverified
+pause_on_missing_documents: true
+use_model_instruction_check: true
+
+# facts compared across documents for conflict detection. kind: number (tolerance_pct) or exact.
+conflict_pairs:
+  - {name: hardship_start_date, kind: exact, sources: [[FORM_710_UBAF, hardship_start_date], [HARDSHIP_LETTER, hardship_start_date_text]]}
+  - {name: employer, kind: exact, sources: [[PAYSTUB_1, employer], [PAYSTUB_2, employer]]}
+  - {name: bank_deposits, kind: number, tolerance_pct: 10, sources: [[BANK_STATEMENT_M1, avg_monthly_deposits], [BANK_STATEMENT_M2, avg_monthly_deposits]]}
+
+# income by source line: document type -> extracted field holding a monthly gross figure
+income_fields:
+  PAYSTUB_1: monthly_gross_calc
+  PAYSTUB_2: monthly_gross_calc
+  COBORROWER_PAYSTUB_1: monthly_gross_calc
+  PROFIT_LOSS_STATEMENT: net_monthly_income
+
+# reference date for "today" in the compliance clock when a case does not supply one (package as-of date)
+as_of_date: 2026-10-15
+due_soon_days: 3               # a deadline this close is DUE_SOON; assumed, unverified
+
+reserved_reviewer_names: [system, agent, checker, assistant, ai, intake, documents, hardship_income, options, clock, letters, review, finalize, llm, model]
+
+env:
+  model: LOSS_MIT_MODEL
+  checker_model: LOSS_MIT_CHECKER_MODEL
+  ollama_url: LOSS_MIT_OLLAMA_URL

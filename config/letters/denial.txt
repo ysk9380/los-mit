@@ -1,0 +1,10 @@
+*** DRAFT. NOT SENT. Nothing in this letter is final until two different named reviewers approve it. ***
+
+Re: Loan $loan_number  (case $case_id)
+
+Dear Borrower,
+
+We reviewed your request for help with your mortgage against the investor's published options. Based on the
+information we have, none of the retention options was found available (rule set $rule_set). This is a draft: a denial
+is only final after two different reviewers have reviewed it, and you will be told of any further options and your
+rights of appeal at that time.

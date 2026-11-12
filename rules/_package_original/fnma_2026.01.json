@@ -1,0 +1,193 @@
+{
+  "rule_set_id": "FNMA-LM",
+  "investor": "FNMA",
+  "version": "2026.01",
+  "effective_date": "2026-01-01",
+  "supersedes": "2025.03",
+  "source_notes": "Synthetic reference implementation for the capstone. Modeled on Fannie Mae Servicing Guide D2-3.2 (Forbearance, Repayment Plan, Payment Deferral, Flex Modification) and LL-2026-01. Parameters are illustrative; confirm every value in the primary Guide before coding.",
+  "verify_against_primary_source": true,
+  "evaluation_hierarchy": {
+    "TEMPORARY_RESOLVED": [
+      "REINSTATEMENT",
+      "REPAYMENT_PLAN",
+      "PAYMENT_DEFERRAL",
+      "FLEX_MOD"
+    ],
+    "TEMPORARY_ONGOING": [
+      "FORBEARANCE"
+    ],
+    "DISASTER": [
+      "DISASTER_FORBEARANCE",
+      "DISASTER_PAYMENT_DEFERRAL",
+      "FLEX_MOD"
+    ],
+    "PERMANENT": [
+      "FLEX_MOD",
+      "SHORT_SALE",
+      "DEED_IN_LIEU"
+    ],
+    "IMMINENT_DEFAULT": [
+      "FLEX_MOD_IMMINENT_DEFAULT",
+      "SHORT_SALE",
+      "DEED_IN_LIEU"
+    ]
+  },
+  "parameters": {
+    "flex_mod_interest_rate": 0.065,
+    "flex_mod_rate_floor": 0.03,
+    "flex_mod_rate_step": 0.00125,
+    "flex_mod_target_pi_reduction": 0.2,
+    "flex_mod_term_months": 480,
+    "flex_mod_mtmltv_rate_threshold": 0.8,
+    "flex_mod_max_principal_forbearance_pct_of_upb": 0.3,
+    "flex_mod_forbearance_target_mtmltv": 1.0,
+    "flex_mod_min_months_since_origination": 12,
+    "flex_mod_min_dpd": 60,
+    "flex_mod_max_prior_mods": 2,
+    "flex_mod_redefault_lookback_months": 12,
+    "flex_mod_trial_months": 3,
+    "flex_mod_trial_months_imminent_default": 4,
+    "payment_deferral_min_months_past_due": 2,
+    "payment_deferral_max_months_past_due": 6,
+    "payment_deferral_max_cumulative_months": 12,
+    "payment_deferral_lookback_months": 12,
+    "disaster_deferral_max_months": 12,
+    "repayment_plan_max_months": 12,
+    "repayment_plan_max_payment_pct_of_contractual": 1.5,
+    "forbearance_initial_max_months": 6,
+    "forbearance_max_total_months": 12,
+    "disaster_forbearance_max_months": 12,
+    "affordability_max_housing_ratio": 0.4,
+    "short_sale_relocation_assistance_max": 7500,
+    "dil_relocation_assistance_max": 7500,
+    "short_sale_min_net_proceeds_pct_of_value": 0.85
+  },
+  "rules": [
+    {
+      "rule_id": "FNMA-ELIG-001",
+      "option": "ALL",
+      "description": "First-lien conventional loan owned/securitized by Fannie Mae",
+      "guide_ref": "D2-3.2"
+    },
+    {
+      "rule_id": "FNMA-HARD-001",
+      "option": "ALL",
+      "description": "Hardship must be classified TEMPORARY or PERMANENT (or DISASTER) and documented",
+      "guide_ref": "D2-2-04 / LL-2026-01"
+    },
+    {
+      "rule_id": "FNMA-RPP-001",
+      "option": "REPAYMENT_PLAN",
+      "description": "Temporary hardship resolved; arrears repaid within <= 12 months",
+      "guide_ref": "D2-3.2-03"
+    },
+    {
+      "rule_id": "FNMA-RPP-002",
+      "option": "REPAYMENT_PLAN",
+      "description": "Plan payment <= 150% of contractual PITI and affordable from verified surplus income",
+      "guide_ref": "D2-3.2-03"
+    },
+    {
+      "rule_id": "FNMA-PD-001",
+      "option": "PAYMENT_DEFERRAL",
+      "description": "2 to 6 monthly payments past due as of evaluation",
+      "guide_ref": "D2-3.2-04"
+    },
+    {
+      "rule_id": "FNMA-PD-002",
+      "option": "PAYMENT_DEFERRAL",
+      "description": "Loan originated >= 12 months before evaluation date",
+      "guide_ref": "D2-3.2-04"
+    },
+    {
+      "rule_id": "FNMA-PD-003",
+      "option": "PAYMENT_DEFERRAL",
+      "description": "No payment deferral completed within prior 12 months; cumulative deferred months <= 12",
+      "guide_ref": "D2-3.2-04"
+    },
+    {
+      "rule_id": "FNMA-PD-004",
+      "option": "PAYMENT_DEFERRAL",
+      "description": "Hardship resolved; borrower can resume contractual payment (housing ratio <= 40%)",
+      "guide_ref": "D2-3.2-04"
+    },
+    {
+      "rule_id": "FNMA-FB-001",
+      "option": "FORBEARANCE",
+      "description": "Temporary hardship ongoing; initial term <= 6 months, cumulative <= 12",
+      "guide_ref": "D2-3.2-01"
+    },
+    {
+      "rule_id": "FNMA-DIS-001",
+      "option": "DISASTER_FORBEARANCE",
+      "description": "Property or employment in FEMA-declared disaster area with Individual Assistance",
+      "guide_ref": "D1-3-04 / D2-3.2-01"
+    },
+    {
+      "rule_id": "FNMA-DIS-002",
+      "option": "DISASTER_PAYMENT_DEFERRAL",
+      "description": "Disaster hardship resolved; defer up to 12 months P&I",
+      "guide_ref": "D2-3.2-04"
+    },
+    {
+      "rule_id": "FNMA-FLEX-001",
+      "option": "FLEX_MOD",
+      "description": ">= 60 days delinquent, or imminent default evaluation passed",
+      "guide_ref": "D2-3.2-07"
+    },
+    {
+      "rule_id": "FNMA-FLEX-002",
+      "option": "FLEX_MOD",
+      "description": "Loan originated >= 12 months before evaluation date",
+      "guide_ref": "D2-3.2-07"
+    },
+    {
+      "rule_id": "FNMA-FLEX-003",
+      "option": "FLEX_MOD",
+      "description": "Not previously modified 3 or more times",
+      "guide_ref": "D2-3.2-07"
+    },
+    {
+      "rule_id": "FNMA-FLEX-004",
+      "option": "FLEX_MOD",
+      "description": "No Flex Mod re-default (60+ DPD) within 12 months of prior permanent mod, and no failed Flex trial within 12 months",
+      "guide_ref": "D2-3.2-07"
+    },
+    {
+      "rule_id": "FNMA-FLEX-005",
+      "option": "FLEX_MOD",
+      "description": "Step 1 capitalize arrears (excl. late fees); Step 2 set rate; Step 3 extend term to 480; Step 4 principal forbearance if MTMLTV > 100%",
+      "guide_ref": "D2-3.2-07"
+    },
+    {
+      "rule_id": "FNMA-FLEX-006",
+      "option": "FLEX_MOD",
+      "description": "Target 20% P&I reduction (rate step-down to floor and additional forbearance if MTMLTV >= 80%)",
+      "guide_ref": "D2-3.2-07"
+    },
+    {
+      "rule_id": "FNMA-FLEX-007",
+      "option": "FLEX_MOD",
+      "description": "Post-modification P&I must not exceed pre-modification P&I",
+      "guide_ref": "D2-3.2-07"
+    },
+    {
+      "rule_id": "FNMA-IMD-001",
+      "option": "FLEX_MOD_IMMINENT_DEFAULT",
+      "description": "Current or < 60 DPD, principal residence, Imminent Default Indicator = PASS",
+      "guide_ref": "D2-3.2-07"
+    },
+    {
+      "rule_id": "FNMA-SS-001",
+      "option": "SHORT_SALE",
+      "description": "Not eligible for or declined retention; net proceeds >= threshold; arm's-length",
+      "guide_ref": "D2-3.3-01"
+    },
+    {
+      "rule_id": "FNMA-DIL-001",
+      "option": "DEED_IN_LIEU",
+      "description": "Clear title / no junior liens or subordinate release obtained; marketing effort documented",
+      "guide_ref": "D2-3.3-02"
+    }
+  ]
+}

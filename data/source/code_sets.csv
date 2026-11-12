@@ -1,0 +1,71 @@
+code_set,code,description,canonical_value,used_by_target_systems,verify_against_source,note
+DELINQUENCY_REASON_CODE,001,Death of principal mortgagor,DEATH_OF_BORROWER_OR_EARNER,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,002,Illness of principal mortgagor,MEDICAL_SHORT_TERM|LONG_TERM_DISABILITY,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,003,Illness of mortgagor's family member,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,004,Death of mortgagor's family member,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,005,Marital difficulties,DIVORCE_SEPARATION,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,006,Curtailment of income,REDUCED_INCOME|PERMANENT_INCOME_REDUCTION,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,007,Excessive obligations,UNEXPECTED_EXPENSE,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,008,Abandonment of property,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,009,Distant employment transfer,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,011,Property problem,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,012,Inability to sell property,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,013,Inability to rent property,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,014,Military service,MILITARY_PCS,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,015,Other,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,016,Unemployment,UNEMPLOYMENT,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,017,Business failure,BUSINESS_FAILURE,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,019,Casualty loss,DISASTER,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code; disaster mapped to 019 - confirm whether investor requires a disaster-specific code
+DELINQUENCY_REASON_CODE,022,Energy-environment costs,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,023,Servicing problems,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,024,Payment adjustment,INCREASED_HOUSING_EXPENSE,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,025,Payment dispute,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,026,Transfer of ownership pending,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,027,Fraud,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,028,Unable to contact borrower,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_REASON_CODE,029,Incarceration,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,MBA/GSE/HUD shared 3-digit reason code
+DELINQUENCY_STATUS_ACTION_CODE,09,Forbearance,FORBEARANCE|DISASTER_FORBEARANCE,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,12,Repayment plan,REPAYMENT_PLAN,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,17,Pre-foreclosure sale / short sale,SHORT_SALE|FHA_PRE_FORECLOSURE_SALE,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,24,Government seizure,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,26,Refinance,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,27,Assumption,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,28,Modification,FLEX_MOD|FLEX_MOD_IMMINENT_DEFAULT|FHA_40YR_MOD|FHA_MOD_PARTIAL_CLAIM,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,29,Charge-off,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,30,Third-party sale,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,31,Probate,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,32,Military indulgence,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,42,Delinquent - no workout / evaluation in process,NONE,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,43,Foreclosure started,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,44,Deed-in-lieu started,DEED_IN_LIEU|FHA_DEED_IN_LIEU,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,49,Assignment pursued (HUD),,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,65,Chapter 7 bankruptcy,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,66,Chapter 11 bankruptcy,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,67,Chapter 13 bankruptcy,,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,GSE EDR action code / HUD SFDMS default status code (shared values)
+DELINQUENCY_STATUS_ACTION_CODE,TBD,Payment deferral / FHA standalone partial claim - investor-specific reporting,PAYMENT_DEFERRAL|DISASTER_PAYMENT_DEFERRAL|FHA_STANDALONE_PARTIAL_CLAIM,ICE MSP|Sagent LoanServ|Fiserv Signature|Fannie Mae EDR/SMDU|Freddie Mac EDR/Workout Prospector|HUD SFDMS,True,Code not asserted here: confirm the current EDR / SFDMS value before use
+METRO2_ACCOUNT_STATUS,11,Current,0-29,ICE MSP|Sagent LoanServ|Fiserv Signature,True,CDIA Metro 2 account status
+METRO2_ACCOUNT_STATUS,71,30-59 days past due,30-59,ICE MSP|Sagent LoanServ|Fiserv Signature,True,CDIA Metro 2 account status
+METRO2_ACCOUNT_STATUS,78,60-89 days past due,60-89,ICE MSP|Sagent LoanServ|Fiserv Signature,True,CDIA Metro 2 account status
+METRO2_ACCOUNT_STATUS,80,90-119 days past due,90-119,ICE MSP|Sagent LoanServ|Fiserv Signature,True,CDIA Metro 2 account status
+METRO2_ACCOUNT_STATUS,82,120-149 days past due,120-149,ICE MSP|Sagent LoanServ|Fiserv Signature,True,CDIA Metro 2 account status
+METRO2_ACCOUNT_STATUS,83,150-179 days past due,150-179,ICE MSP|Sagent LoanServ|Fiserv Signature,True,CDIA Metro 2 account status
+METRO2_ACCOUNT_STATUS,84,180+ days past due,180+,ICE MSP|Sagent LoanServ|Fiserv Signature,True,CDIA Metro 2 account status
+METRO2_SPECIAL_COMMENT,CP,Account in forbearance,,ICE MSP|Sagent LoanServ|Fiserv Signature,True,CDIA Metro 2 special comment code
+METRO2_SPECIAL_COMMENT,AW,Affected by natural or declared disaster,,ICE MSP|Sagent LoanServ|Fiserv Signature,True,CDIA Metro 2 special comment code
+METRO2_SPECIAL_COMMENT,AC,Paying under a partial payment agreement,,ICE MSP|Sagent LoanServ|Fiserv Signature,True,CDIA Metro 2 special comment code
+OCCUPANCY,PRIMARY,Owner occupied - principal residence,PRIMARY,All,True,Each target system uses its own occupancy code values; map at export
+OCCUPANCY,SECOND_HOME,Second home,SECOND_HOME,All,True,Each target system uses its own occupancy code values; map at export
+OCCUPANCY,INVESTMENT,Investment / non-owner occupied,INVESTMENT,All,True,Each target system uses its own occupancy code values; map at export
+AMORTIZATION_TYPE,FIXED,Fixed rate,FIXED,All,True,
+AMORTIZATION_TYPE,ARM_5_6,5/6 SOFR ARM,ARM_5_6,All,True,
+INVESTOR,FNMA,Fannie Mae,FNMA,All,True,
+INVESTOR,FHLMC,Freddie Mac,FHLMC,All,True,
+INVESTOR,FHA,FHA-insured (HUD) / Ginnie Mae securitized,FHA,All,True,
+REMITTANCE_TYPE,ACTUAL_ACTUAL,Actual/Actual remittance,ACTUAL_ACTUAL,ICE MSP|Sagent LoanServ|Fiserv Signature,True,
+REMITTANCE_TYPE,SCHEDULED_ACTUAL,Scheduled/Actual remittance,SCHEDULED_ACTUAL,ICE MSP|Sagent LoanServ|Fiserv Signature,True,
+REMITTANCE_TYPE,SCHEDULED_SCHEDULED,Scheduled/Scheduled remittance,SCHEDULED_SCHEDULED,ICE MSP|Sagent LoanServ|Fiserv Signature,True,
+HUD_EVARS_REQUEST_TYPE,EXT_FIRST_LEGAL,Extension of time to commence first legal action,EXT_FIRST_LEGAL,HUD FHA Connection / EVARS,True,Request type labels are descriptive; select the matching EVARS request type in FHA Connection
+HUD_EVARS_REQUEST_TYPE,EXT_REASONABLE_DILIGENCE,Extension of reasonable diligence timeframe,EXT_REASONABLE_DILIGENCE,HUD FHA Connection / EVARS,True,Request type labels are descriptive; select the matching EVARS request type in FHA Connection
+HUD_EVARS_REQUEST_TYPE,EXT_LOSS_MIT_PROCESSING,Extension of loss mitigation option deadline,EXT_LOSS_MIT_PROCESSING,HUD FHA Connection / EVARS,True,Request type labels are descriptive; select the matching EVARS request type in FHA Connection
+HUD_EVARS_REQUEST_TYPE,VAR_OCCUPANCY,Variance - occupancy requirement,VAR_OCCUPANCY,HUD FHA Connection / EVARS,True,Request type labels are descriptive; select the matching EVARS request type in FHA Connection
+HUD_EVARS_REQUEST_TYPE,EXT_CONVEYANCE,Extension of conveyance deadline,EXT_CONVEYANCE,HUD FHA Connection / EVARS,True,Request type labels are descriptive; select the matching EVARS request type in FHA Connection

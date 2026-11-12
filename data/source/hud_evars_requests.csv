@@ -1,0 +1,16 @@
+evars_request_id,case_id,fha_case_number,request_type,submitted_date,requested_extension_days,justification,supporting_documents,request_status,hud_response_date,approved_new_deadline
+EV-00073-1,LM-2026-00073,913-1805294,EXT_FIRST_LEGAL,2026-09-28,60,Borrower in active loss mitigation evaluation past 6-month first-legal deadline,Loss mit application; evaluation notice,APPROVED,2026-10-02,2026-12-14
+EV-00089-1,LM-2026-00089,378-3661936,EXT_FIRST_LEGAL,2026-09-26,60,Borrower in active loss mitigation evaluation past 6-month first-legal deadline,Loss mit application; evaluation notice,APPROVED,2026-10-03,2026-11-14
+EV-00099-1,LM-2026-00099,220-1321162,EXT_FIRST_LEGAL,2026-09-27,60,Borrower in active loss mitigation evaluation past 6-month first-legal deadline,Loss mit application; evaluation notice,APPROVED,2026-09-30,2027-01-13
+EV-00118-1,LM-2026-00118,701-9856408,EXT_FIRST_LEGAL,2026-10-14,30,Borrower in active loss mitigation evaluation past 6-month first-legal deadline,Loss mit application; evaluation notice,APPROVED,2026-10-17,2026-11-14
+EV-00147-1,LM-2026-00147,750-2877829,EXT_FIRST_LEGAL,2026-09-28,90,Borrower in active loss mitigation evaluation past 6-month first-legal deadline,Loss mit application; evaluation notice,DENIED,2026-10-06,
+EV-00148-1,LM-2026-00148,979-1336956,EXT_FIRST_LEGAL,2026-09-28,60,Borrower in active loss mitigation evaluation past 6-month first-legal deadline,Loss mit application; evaluation notice,APPROVED,2026-10-05,2026-12-14
+EV-00169-1,LM-2026-00169,336-8778452,EXT_FIRST_LEGAL,2026-10-12,60,Borrower in active loss mitigation evaluation past 6-month first-legal deadline,Loss mit application; evaluation notice,PENDING,,
+EV-00193-1,LM-2026-00193,908-5163595,EXT_REASONABLE_DILIGENCE,2026-10-09,60,Complete loss mitigation application under review; sale postponement,Loss mit application; evaluation notice,DENIED,2026-10-18,
+EV-00193-2,LM-2026-00193,908-5163595,EXT_LOSS_MIT_PROCESSING,2026-10-02,30,Trial plan completion extends beyond option deadline,Loss mit application; evaluation notice,APPROVED,2026-10-05,2026-11-14
+EV-00194-1,LM-2026-00194,618-3121834,EXT_REASONABLE_DILIGENCE,2026-10-09,90,Complete loss mitigation application under review; sale postponement,Loss mit application; evaluation notice,DENIED,2026-10-19,
+EV-00200-1,LM-2026-00200,550-3589375,EXT_REASONABLE_DILIGENCE,2026-09-30,60,Complete loss mitigation application under review; sale postponement,Loss mit application; evaluation notice,PENDING,,
+EV-00201-1,LM-2026-00201,493-9561730,EXT_FIRST_LEGAL,2026-10-06,90,Borrower in active loss mitigation evaluation past 6-month first-legal deadline,Loss mit application; evaluation notice,PENDING,,
+EV-00205-1,LM-2026-00205,642-6695106,EXT_REASONABLE_DILIGENCE,2026-10-05,60,Complete loss mitigation application under review; sale postponement,Loss mit application; evaluation notice,PENDING,,
+EV-00205-2,LM-2026-00205,642-6695106,EXT_CONVEYANCE,2026-09-28,30,DIL title curative in process,Loss mit application; evaluation notice,APPROVED,2026-10-07,2027-01-13
+EV-00220-1,LM-2026-00220,402-4202452,EXT_FIRST_LEGAL,2026-10-12,60,Borrower in active loss mitigation evaluation past 6-month first-legal deadline,Loss mit application; evaluation notice,DENIED,2026-10-21,

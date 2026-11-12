@@ -1,0 +1,8 @@
+*** DRAFT. NOT SENT. Nothing in this letter is final until a named reviewer approves it. ***
+
+Re: Loan $loan_number  (case $case_id)
+
+Dear Borrower,
+
+We are still reviewing your request for help with your mortgage. We could not reach a recommendation from the
+information currently on file ($reason). A reviewer will follow up with you.

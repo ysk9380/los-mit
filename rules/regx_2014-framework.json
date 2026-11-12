@@ -1,0 +1,38 @@
+{
+  "schema_version": 2,
+  "kind": "regulation",
+  "rule_set_id": "REGX-1024.41",
+  "investor": "REGX",
+  "version": "2014-framework",
+  "effective_date": "2014-01-10",
+  "supersedes": null,
+  "source_notes": "Regulation X 12 CFR 1024.41 parameters from the package. Deadline calculation belongs to the compliance clock, not to this engine.",
+  "verify_against_primary_source": true,
+  "verification": {
+    "status": "UNVERIFIED",
+    "confirmed_by": null,
+    "confirmed_on": null,
+    "source_ref": "12 CFR 1024.41"
+  },
+  "rounding": {
+    "money": "ROUND_HALF_UP",
+    "places": 2,
+    "rate_places": 6
+  },
+  "alt_framework": "2026-proposed (switchable; status of final rule to be confirmed by course)",
+  "evaluation_hierarchy": {},
+  "parameters": {
+    "acknowledgment_business_days": 5,
+    "evaluation_calendar_days": 30,
+    "protection_days_before_sale": 37,
+    "appeal_rights_days_before_sale": 90,
+    "acknowledgment_required_days_before_sale": 45,
+    "appeal_window_days": 14,
+    "first_notice_min_dpd": 120,
+    "borrower_acceptance_window_days": 14
+  },
+  "parameter_sources": {},
+  "derived_facts": {},
+  "options": {},
+  "rules": []
+}

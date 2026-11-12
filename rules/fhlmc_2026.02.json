@@ -1,0 +1,1070 @@
+{
+  "schema_version": 2,
+  "kind": "investor",
+  "rule_set_id": "FHLMC-LM",
+  "investor": "FHLMC",
+  "version": "2026.02",
+  "effective_date": "2026-03-01",
+  "supersedes": "2025.04",
+  "source_notes": "Synthetic reference implementation modeled on the Freddie Mac Single-Family Seller/Servicer Guide Chapters 9202-9209 and Bulletin 2026-2 (hierarchy aligned with Fannie Mae; hardship classification and ability-to-repay assessment required). Guide section numbers and parameters must be confirmed.",
+  "verify_against_primary_source": true,
+  "verification": {
+    "status": "UNVERIFIED",
+    "confirmed_by": null,
+    "confirmed_on": null,
+    "source_ref": "Freddie Mac Guide (see source_notes)"
+  },
+  "rounding": {
+    "money": "ROUND_HALF_UP",
+    "places": 2,
+    "rate_places": 6
+  },
+  "evaluation_hierarchy": {
+    "TEMPORARY_RESOLVED": [
+      "REINSTATEMENT",
+      "REPAYMENT_PLAN",
+      "PAYMENT_DEFERRAL",
+      "FLEX_MOD"
+    ],
+    "TEMPORARY_ONGOING": [
+      "FORBEARANCE"
+    ],
+    "DISASTER": [
+      "DISASTER_FORBEARANCE",
+      "DISASTER_PAYMENT_DEFERRAL",
+      "FLEX_MOD"
+    ],
+    "PERMANENT": [
+      "FLEX_MOD",
+      "SHORT_SALE",
+      "DEED_IN_LIEU"
+    ],
+    "IMMINENT_DEFAULT": [
+      "FLEX_MOD_IMMINENT_DEFAULT",
+      "SHORT_SALE",
+      "DEED_IN_LIEU"
+    ]
+  },
+  "parameters": {
+    "flex_mod_interest_rate": 0.065,
+    "flex_mod_rate_floor": 0.03,
+    "flex_mod_rate_step": 0.00125,
+    "flex_mod_target_pi_reduction": 0.2,
+    "flex_mod_term_months": 480,
+    "flex_mod_mtmltv_rate_threshold": 0.8,
+    "flex_mod_max_principal_forbearance_pct_of_upb": 0.3,
+    "flex_mod_forbearance_target_mtmltv": 1,
+    "flex_mod_min_months_since_origination": 12,
+    "flex_mod_min_dpd": 60,
+    "flex_mod_max_prior_mods": 2,
+    "flex_mod_redefault_lookback_months": 12,
+    "flex_mod_trial_months": 3,
+    "flex_mod_trial_months_imminent_default": 4,
+    "payment_deferral_min_months_past_due": 2,
+    "payment_deferral_max_months_past_due": 6,
+    "payment_deferral_max_cumulative_months": 12,
+    "payment_deferral_lookback_months": 12,
+    "disaster_deferral_max_months": 12,
+    "repayment_plan_max_months": 12,
+    "repayment_plan_max_payment_pct_of_contractual": 1.5,
+    "forbearance_initial_max_months": 6,
+    "forbearance_max_total_months": 12,
+    "disaster_forbearance_max_months": 12,
+    "affordability_max_housing_ratio": 0.4,
+    "short_sale_relocation_assistance_max": 7500,
+    "dil_relocation_assistance_max": 7500,
+    "short_sale_min_net_proceeds_pct_of_value": 0.85,
+    "payment_deferral_min_months_since_origination": 12,
+    "net_income_factor": 0.78
+  },
+  "parameter_sources": {
+    "payment_deferral_min_months_since_origination": "ADDED: rule text states 12 months but the supplied file has no parameter for it",
+    "net_income_factor": "ADDED, calibrated from development reference outputs: surplus = 0.78 x income - expenses - debts - PITI reproduces the reference surplus on every checked case. Not stated in the supplied file."
+  },
+  "derived_facts": {
+    "months_since_origination": {
+      "op": "months_between",
+      "args": [
+        {
+          "fact": "origination_date"
+        },
+        {
+          "fact": "evaluation_date"
+        }
+      ]
+    },
+    "housing_ratio": {
+      "op": "div",
+      "args": [
+        {
+          "fact": "current_piti"
+        },
+        {
+          "fact": "evaluation_income"
+        }
+      ]
+    },
+    "installments_paid": {
+      "op": "months_between",
+      "args": [
+        {
+          "fact": "first_payment_date"
+        },
+        {
+          "fact": "first_unpaid_installment_date"
+        }
+      ]
+    }
+  },
+  "options": {
+    "REINSTATEMENT": {
+      "category": "REINSTATEMENT",
+      "rules": [
+        "FHLMC-RI-001"
+      ],
+      "calc": {
+        "method": "reinstatement"
+      }
+    },
+    "REPAYMENT_PLAN": {
+      "category": "REPAYMENT_PLAN",
+      "rules": [
+        "FHLMC-RPP-001",
+        "FHLMC-RPP-002"
+      ],
+      "calc": {
+        "method": "repayment_plan",
+        "params": {
+          "max_pct": "repayment_plan_max_payment_pct_of_contractual",
+          "net_income_factor": "net_income_factor"
+        }
+      }
+    },
+    "PAYMENT_DEFERRAL": {
+      "category": "PAYMENT_DEFERRAL",
+      "rules": [
+        "FHLMC-PD-001",
+        "FHLMC-PD-002",
+        "FHLMC-PD-003",
+        "FHLMC-PD-004"
+      ],
+      "calc": {
+        "method": "payment_deferral"
+      }
+    },
+    "FORBEARANCE": {
+      "category": "FORBEARANCE",
+      "rules": [
+        "FHLMC-FB-001"
+      ],
+      "calc": {
+        "method": "forbearance",
+        "params": {
+          "initial_max_months": "forbearance_initial_max_months"
+        }
+      }
+    },
+    "DISASTER_FORBEARANCE": {
+      "category": "FORBEARANCE",
+      "rules": [
+        "FHLMC-DIS-001",
+        "FHLMC-DIS-003"
+      ],
+      "calc": {
+        "method": "forbearance",
+        "params": {
+          "initial_max_months": "disaster_forbearance_max_months"
+        }
+      }
+    },
+    "DISASTER_PAYMENT_DEFERRAL": {
+      "category": "PAYMENT_DEFERRAL",
+      "rules": [
+        "FHLMC-DIS-001",
+        "FHLMC-DIS-002"
+      ],
+      "calc": {
+        "method": "payment_deferral"
+      }
+    },
+    "FLEX_MOD": {
+      "category": "LOAN_MODIFICATION",
+      "rules": [
+        "FHLMC-FLEX-001",
+        "FHLMC-FLEX-002",
+        "FHLMC-FLEX-003",
+        "FHLMC-FLEX-004",
+        "FHLMC-FLEX-005",
+        "FHLMC-FLEX-006",
+        "FHLMC-FLEX-007"
+      ],
+      "calc": {
+        "method": "modification",
+        "params": {
+          "base_rate": "flex_mod_interest_rate",
+          "term_months": "flex_mod_term_months",
+          "target_pi_reduction": "flex_mod_target_pi_reduction",
+          "rate_floor": "flex_mod_rate_floor",
+          "rate_step": "flex_mod_rate_step",
+          "mtmltv_rate_threshold": "flex_mod_mtmltv_rate_threshold",
+          "max_forbearance_pct": "flex_mod_max_principal_forbearance_pct_of_upb",
+          "forbearance_target_mtmltv": "flex_mod_forbearance_target_mtmltv",
+          "trial_months": "flex_mod_trial_months"
+        },
+        "flags": {
+          "rate_mode": "step_down_if_high_ltv"
+        }
+      }
+    },
+    "FLEX_MOD_IMMINENT_DEFAULT": {
+      "category": "LOAN_MODIFICATION",
+      "rules": [
+        "FHLMC-IMD-001",
+        "FHLMC-FLEX-001",
+        "FHLMC-FLEX-002",
+        "FHLMC-FLEX-003",
+        "FHLMC-FLEX-004",
+        "FHLMC-FLEX-005",
+        "FHLMC-FLEX-006",
+        "FHLMC-FLEX-007"
+      ],
+      "calc": {
+        "method": "modification",
+        "params": {
+          "base_rate": "flex_mod_interest_rate",
+          "term_months": "flex_mod_term_months",
+          "target_pi_reduction": "flex_mod_target_pi_reduction",
+          "rate_floor": "flex_mod_rate_floor",
+          "rate_step": "flex_mod_rate_step",
+          "mtmltv_rate_threshold": "flex_mod_mtmltv_rate_threshold",
+          "max_forbearance_pct": "flex_mod_max_principal_forbearance_pct_of_upb",
+          "forbearance_target_mtmltv": "flex_mod_forbearance_target_mtmltv",
+          "trial_months": "flex_mod_trial_months_imminent_default"
+        },
+        "flags": {
+          "rate_mode": "step_down_if_high_ltv"
+        }
+      }
+    },
+    "SHORT_SALE": {
+      "category": "DISPOSITION",
+      "in_scope": false,
+      "rules": [
+        "FHLMC-SS-001"
+      ]
+    },
+    "DEED_IN_LIEU": {
+      "category": "DISPOSITION",
+      "in_scope": false,
+      "rules": [
+        "FHLMC-DIL-001"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "rule_id": "FHLMC-ELIG-001",
+      "option": "ALL",
+      "description": "First-lien conventional loan owned/securitized by Freddie Mac",
+      "guide_ref": "Freddie Guide 9201",
+      "when": {
+        "op": "all",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "fact": "loan_type"
+              },
+              {
+                "const": "CONVENTIONAL"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "fact": "lien_position"
+              },
+              {
+                "const": 1
+              }
+            ]
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-HARD-001",
+      "option": "ALL",
+      "description": "Hardship must be classified TEMPORARY or PERMANENT (or DISASTER) and documented",
+      "guide_ref": "Freddie Guide 9202 / Bulletin 2026-2",
+      "when": {
+        "op": "all",
+        "args": [
+          {
+            "op": "in",
+            "args": [
+              {
+                "fact": "hardship_class"
+              },
+              {
+                "const": [
+                  "TEMPORARY",
+                  "PERMANENT",
+                  "DISASTER",
+                  "IMMINENT_DEFAULT"
+                ]
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "fact": "documents_complete"
+              },
+              {
+                "const": true
+              }
+            ]
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-RPP-001",
+      "option": "REPAYMENT_PLAN",
+      "description": "Temporary hardship resolved; arrears repaid within <= 12 months",
+      "guide_ref": "Freddie Guide 9203.12",
+      "when": {
+        "op": "all",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "fact": "hardship_status"
+              },
+              {
+                "const": "RESOLVED"
+              }
+            ]
+          },
+          {
+            "op": "lte",
+            "args": [
+              {
+                "fact": "calc.plan_months"
+              },
+              {
+                "param": "repayment_plan_max_months"
+              }
+            ]
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-RPP-002",
+      "option": "REPAYMENT_PLAN",
+      "description": "Plan payment <= 150% of contractual PITI and affordable from verified surplus income",
+      "guide_ref": "Freddie Guide 9203.12",
+      "when": {
+        "op": "all",
+        "args": [
+          {
+            "op": "lte",
+            "args": [
+              {
+                "fact": "calc.plan_payment_pct_of_contractual"
+              },
+              {
+                "param": "repayment_plan_max_payment_pct_of_contractual"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "fact": "calc.plan_affordable"
+              },
+              {
+                "const": true
+              }
+            ]
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-PD-001",
+      "option": "PAYMENT_DEFERRAL",
+      "description": "2 to 6 monthly payments past due as of evaluation",
+      "guide_ref": "Freddie Guide 9203.25",
+      "when": {
+        "op": "all",
+        "args": [
+          {
+            "op": "gte",
+            "args": [
+              {
+                "fact": "months_past_due"
+              },
+              {
+                "param": "payment_deferral_min_months_past_due"
+              }
+            ]
+          },
+          {
+            "op": "lte",
+            "args": [
+              {
+                "fact": "months_past_due"
+              },
+              {
+                "param": "payment_deferral_max_months_past_due"
+              }
+            ]
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-PD-002",
+      "option": "PAYMENT_DEFERRAL",
+      "description": "Loan originated >= 12 months before evaluation date",
+      "guide_ref": "Freddie Guide 9203.25",
+      "when": {
+        "op": "gte",
+        "args": [
+          {
+            "fact": "months_since_origination"
+          },
+          {
+            "param": "payment_deferral_min_months_since_origination"
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-PD-003",
+      "option": "PAYMENT_DEFERRAL",
+      "description": "No payment deferral completed within prior 12 months; cumulative deferred months <= 12",
+      "guide_ref": "Freddie Guide 9203.25",
+      "when": {
+        "op": "all",
+        "args": [
+          {
+            "op": "any",
+            "args": [
+              {
+                "op": "is_null",
+                "args": [
+                  {
+                    "fact": "prior_deferral_last_completion_date"
+                  }
+                ]
+              },
+              {
+                "op": "gt",
+                "args": [
+                  {
+                    "op": "months_between",
+                    "args": [
+                      {
+                        "fact": "prior_deferral_last_completion_date"
+                      },
+                      {
+                        "fact": "evaluation_date"
+                      }
+                    ]
+                  },
+                  {
+                    "param": "payment_deferral_lookback_months"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "op": "lte",
+            "args": [
+              {
+                "fact": "prior_deferral_cumulative_months"
+              },
+              {
+                "param": "payment_deferral_max_cumulative_months"
+              }
+            ]
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-PD-004",
+      "option": "PAYMENT_DEFERRAL",
+      "description": "Hardship resolved; borrower can resume contractual payment (housing ratio <= 40%)",
+      "guide_ref": "Freddie Guide 9203.25",
+      "when": {
+        "op": "all",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "fact": "hardship_status"
+              },
+              {
+                "const": "RESOLVED"
+              }
+            ]
+          },
+          {
+            "op": "lte",
+            "args": [
+              {
+                "fact": "housing_ratio"
+              },
+              {
+                "param": "affordability_max_housing_ratio"
+              }
+            ]
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-FB-001",
+      "option": "FORBEARANCE",
+      "description": "Temporary hardship ongoing; initial term <= 6 months, cumulative <= 12",
+      "guide_ref": "Freddie Guide 9203.13",
+      "when": {
+        "op": "all",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "fact": "hardship_class"
+              },
+              {
+                "const": "TEMPORARY"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "fact": "hardship_status"
+              },
+              {
+                "const": "ONGOING"
+              }
+            ]
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-DIS-001",
+      "option": "DISASTER_FORBEARANCE",
+      "description": "Property or employment in FEMA-declared disaster area with Individual Assistance",
+      "guide_ref": "Freddie Guide 9203.13 (disaster)",
+      "when": {
+        "op": "all",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "fact": "hardship_class"
+              },
+              {
+                "const": "DISASTER"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "fact": "fema_disaster_declared"
+              },
+              {
+                "const": true
+              }
+            ]
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-DIS-002",
+      "option": "DISASTER_PAYMENT_DEFERRAL",
+      "description": "Disaster hardship resolved; defer up to 12 months P&I",
+      "guide_ref": "Freddie Guide 9203.25",
+      "when": {
+        "op": "all",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "fact": "hardship_status"
+              },
+              {
+                "const": "RESOLVED"
+              }
+            ]
+          },
+          {
+            "op": "lte",
+            "args": [
+              {
+                "fact": "months_past_due"
+              },
+              {
+                "param": "disaster_deferral_max_months"
+              }
+            ]
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-FLEX-001",
+      "option": "FLEX_MOD",
+      "description": ">= 60 days delinquent, or imminent default evaluation passed",
+      "guide_ref": "Freddie Guide 9206",
+      "when": {
+        "op": "any",
+        "args": [
+          {
+            "op": "gte",
+            "args": [
+              {
+                "fact": "days_past_due"
+              },
+              {
+                "param": "flex_mod_min_dpd"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "fact": "imminent_default_pass"
+              },
+              {
+                "const": true
+              }
+            ]
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-FLEX-002",
+      "option": "FLEX_MOD",
+      "description": "Loan originated >= 12 months before evaluation date",
+      "guide_ref": "Freddie Guide 9206",
+      "when": {
+        "op": "gte",
+        "args": [
+          {
+            "fact": "months_since_origination"
+          },
+          {
+            "param": "flex_mod_min_months_since_origination"
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-FLEX-003",
+      "option": "FLEX_MOD",
+      "description": "Not previously modified 3 or more times",
+      "guide_ref": "Freddie Guide 9206",
+      "when": {
+        "op": "lte",
+        "args": [
+          {
+            "fact": "prior_modification_count"
+          },
+          {
+            "param": "flex_mod_max_prior_mods"
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-FLEX-004",
+      "option": "FLEX_MOD",
+      "description": "No Flex Mod re-default (60+ DPD) within 12 months of prior permanent mod, and no failed Flex trial within 12 months",
+      "guide_ref": "Freddie Guide 9206",
+      "when": {
+        "op": "all",
+        "args": [
+          {
+            "op": "any",
+            "args": [
+              {
+                "op": "not",
+                "args": [
+                  {
+                    "fact": "prior_flex_redefault"
+                  }
+                ]
+              },
+              {
+                "op": "is_null",
+                "args": [
+                  {
+                    "fact": "prior_flex_mod_last_effective_date"
+                  }
+                ]
+              },
+              {
+                "op": "gt",
+                "args": [
+                  {
+                    "op": "months_between",
+                    "args": [
+                      {
+                        "fact": "prior_flex_mod_last_effective_date"
+                      },
+                      {
+                        "fact": "evaluation_date"
+                      }
+                    ]
+                  },
+                  {
+                    "param": "flex_mod_redefault_lookback_months"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "op": "any",
+            "args": [
+              {
+                "op": "is_null",
+                "args": [
+                  {
+                    "fact": "prior_failed_trial_last_date"
+                  }
+                ]
+              },
+              {
+                "op": "gt",
+                "args": [
+                  {
+                    "op": "months_between",
+                    "args": [
+                      {
+                        "fact": "prior_failed_trial_last_date"
+                      },
+                      {
+                        "fact": "evaluation_date"
+                      }
+                    ]
+                  },
+                  {
+                    "param": "flex_mod_redefault_lookback_months"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-FLEX-005",
+      "option": "FLEX_MOD",
+      "description": "Step 1 capitalize arrears (excl. late fees); Step 2 set rate; Step 3 extend term to 480; Step 4 principal forbearance if MTMLTV > 100%",
+      "guide_ref": "Freddie Guide 9206",
+      "when": {
+        "const": true
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      },
+      "note": "process rule: carried out by the modification calculation"
+    },
+    {
+      "rule_id": "FHLMC-FLEX-006",
+      "option": "FLEX_MOD",
+      "description": "Target 20% P&I reduction (rate step-down to floor and additional forbearance if MTMLTV >= 80%)",
+      "guide_ref": "Freddie Guide 9206",
+      "when": {
+        "const": true
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      },
+      "note": "process rule: carried out by the modification calculation"
+    },
+    {
+      "rule_id": "FHLMC-FLEX-007",
+      "option": "FLEX_MOD",
+      "description": "Post-modification P&I must not exceed pre-modification P&I",
+      "guide_ref": "Freddie Guide 9206",
+      "when": {
+        "op": "eq",
+        "args": [
+          {
+            "fact": "calc.pi_not_increased"
+          },
+          {
+            "const": true
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-IMD-001",
+      "option": "FLEX_MOD_IMMINENT_DEFAULT",
+      "description": "Current or < 60 DPD, principal residence, Imminent Default Indicator = PASS",
+      "guide_ref": "Freddie Guide 9206",
+      "when": {
+        "op": "all",
+        "args": [
+          {
+            "op": "lt",
+            "args": [
+              {
+                "fact": "days_past_due"
+              },
+              {
+                "param": "flex_mod_min_dpd"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "fact": "occupancy_status"
+              },
+              {
+                "const": "PRIMARY"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "fact": "imminent_default_pass"
+              },
+              {
+                "const": true
+              }
+            ]
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-SS-001",
+      "option": "SHORT_SALE",
+      "description": "Not eligible for or declined retention; net proceeds >= threshold; arm's-length",
+      "guide_ref": "Freddie Guide 9208",
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-DIL-001",
+      "option": "DEED_IN_LIEU",
+      "description": "Clear title / no junior liens or subordinate release obtained; marketing effort documented",
+      "guide_ref": "Freddie Guide 9209",
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-RI-001",
+      "option": "REINSTATEMENT",
+      "description": "ADDED (no rule in supplied file): hardship resolved and liquid assets cover the total reinstatement amount",
+      "guide_ref": "inferred from development reference outputs",
+      "when": {
+        "op": "all",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "fact": "hardship_status"
+              },
+              {
+                "const": "RESOLVED"
+              }
+            ]
+          },
+          {
+            "op": "gte",
+            "args": [
+              {
+                "fact": "liquid_assets"
+              },
+              {
+                "fact": "total_amount_to_reinstate"
+              }
+            ]
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    },
+    {
+      "rule_id": "FHLMC-DIS-003",
+      "option": "DISASTER_FORBEARANCE",
+      "description": "ADDED (interpretation of DIS-001/DIS-002): disaster hardship still ongoing",
+      "guide_ref": "inferred",
+      "when": {
+        "op": "eq",
+        "args": [
+          {
+            "fact": "hardship_status"
+          },
+          {
+            "const": "ONGOING"
+          }
+        ]
+      },
+      "verification": {
+        "status": "UNVERIFIED",
+        "confirmed_by": null,
+        "confirmed_on": null,
+        "source_ref": null
+      }
+    }
+  ]
+}

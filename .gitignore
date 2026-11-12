@@ -1,0 +1,11 @@
+data/built/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.DS_Store
+web/node_modules/
+web/dist/
+web/playwright-report/
+web/test-results/

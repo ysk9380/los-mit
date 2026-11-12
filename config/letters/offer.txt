@@ -1,0 +1,14 @@
+*** DRAFT. NOT SENT. Nothing in this letter is final until a named reviewer approves it. ***
+
+Re: Loan $loan_number  (case $case_id)
+
+Dear Borrower,
+
+We reviewed your request for help with your mortgage. Subject to a reviewer's approval, we may be able to offer the
+following option: $option.
+
+Terms from our rules calculation (rule set $rule_set):
+$figure_lines
+
+These figures come from the servicing rules and have not yet been confirmed against the investor guide
+($unverified_note). This letter is a draft for the reviewer. It is not an offer until approved.

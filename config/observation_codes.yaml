@@ -1,0 +1,10 @@
+# The only text an advisory agent observation ever shows (spec 005). Never the agent's own words.
+# reviewed_by / reviewed_on: a person fills these in (task T063).
+reviewed_by: null
+reviewed_on: null
+codes:
+  LETTER_AMBIGUOUS: "The agent found the hardship letter ambiguous. Read it before deciding. This is an unconfirmed observation."
+  DURATION_UNCLEAR: "The agent found the stated duration of the hardship unclear. This is an unconfirmed observation."
+  REASON_DIFFERS_FROM_FORM: "The agent found that the hardship letter and the form may give different reasons. This is an unconfirmed observation."
+  LETTER_CONTAINS_INSTRUCTION: "The agent noticed text in the letter that looks like an instruction. It was treated as data. This is an unconfirmed observation."
+  AGENT_DISAGREES: "The agent reached a different hardship class or status than the standard checks; the standard checks' value was used. This is an unconfirmed observation."

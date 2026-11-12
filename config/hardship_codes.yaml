@@ -1,0 +1,21 @@
+# Coded hardship reason (Form 710) -> hardship class. Derived from the package's development cases (the class each
+# code appears with in the key). Calibrated on development data, unverified. reviewed_by / reviewed_on: a person fills in.
+reviewed_by: null
+reviewed_on: null
+imminent_default_max_dpd: 30   # a loan under this many days past due, with a class below, is evaluated as IMMINENT_DEFAULT
+imminent_default_classes: [PERMANENT]   # dev-calibrated: temporary and disaster cases under 30 days are not imminent-default
+codes:
+  BUSINESS_FAILURE: PERMANENT
+  DEATH_OF_BORROWER_OR_EARNER: PERMANENT
+  DIVORCE_SEPARATION: PERMANENT
+  INCREASED_HOUSING_EXPENSE: PERMANENT
+  LONG_TERM_DISABILITY: PERMANENT
+  PERMANENT_INCOME_REDUCTION: PERMANENT
+  DISASTER: DISASTER
+  MEDICAL_SHORT_TERM: TEMPORARY
+  MILITARY_PCS: TEMPORARY
+  REDUCED_INCOME: TEMPORARY
+  UNEMPLOYMENT: TEMPORARY
+  UNEXPECTED_EXPENSE: TEMPORARY
+# classes a model may return when no usable code exists (free-text hardship letter)
+letter_enum: [TEMPORARY, PERMANENT, DISASTER, UNKNOWN]

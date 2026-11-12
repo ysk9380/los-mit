@@ -1,0 +1,1899 @@
+# DRAFT data contract. Classification is inferred from column names and the checks in
+# specs/001-case-data-store/column-confirmation.md. A person must review it and set
+# reviewed_by / reviewed_on. Lines marked REVIEW are the least certain.
+version: 1
+source_package: LossMit_Synthetic_Test_Data v2.1
+reviewed_by: null
+reviewed_on: null
+tables:
+  cases:
+    destination: inputs
+    key:
+    - case_id
+    columns:
+      case_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      loan_number:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      borrower_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      investor:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      scenario_code:
+        class: DERIVED_ANSWER
+        note: scenario names describe the outcome (e.g. 'Temporary hardship, resolved'); kept for scoring only
+        dtype: string
+      dataset_split:
+        class: SERVICING_RECORD
+        note: access-control label; gated by CaseRepository
+        dtype: string
+      case_opened_ts:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: datetime
+      case_status:
+        class: DERIVED_ANSWER
+        note: workflow state, owned by the case graph (spec 003)
+        dtype: string
+      current_stage:
+        class: DERIVED_ANSWER
+        note: workflow state, owned by the case graph (spec 003)
+        dtype: string
+      assigned_reviewer:
+        class: DERIVED_ANSWER
+        note: workflow state
+        dtype: string
+      delinquency_status_mba:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      days_past_due:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: integer
+      hardship_type:
+        class: DERIVED_ANSWER
+        note: equals ground_truth.expected_hardship_type 220/220
+        dtype: string
+      evaluation_due_date:
+        class: DERIVED_ANSWER
+        note: computed by the compliance clock; the system must compute it
+        dtype: date
+      foreclosure_sale_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      priority:
+        class: DERIVED_ANSWER
+        note: workflow state / derived
+        dtype: string
+      flags:
+        class: DERIVED_ANSWER
+        note: equals ground_truth.expected_flags 220/220
+        dtype: string
+  borrowers:
+    destination: inputs
+    key:
+    - borrower_id
+    columns:
+      borrower_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      case_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      loan_number:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      borrower_role:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      first_name:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      last_name:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      full_name:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      ssn_masked:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      date_of_birth_year:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: integer
+      email:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      phone:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      preferred_contact:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      preferred_language:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      mailing_same_as_property:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      credit_score:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: integer
+      credit_score_model:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      credit_score_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      employment_status:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      employer_name:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      years_at_employer:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      synthetic_cohort:
+        class: DERIVED_ANSWER
+        note: kept for the parity check only (Principle IV)
+        dtype: string
+      is_successor_in_interest:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+  properties:
+    destination: inputs
+    columns:
+      property_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      loan_number:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      street_address:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      city:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      state:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      zip_code:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      county:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      property_type:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      units:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: integer
+      occupancy_status:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      year_built:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: integer
+      square_feet:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: integer
+      fema_disaster_declared:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      fema_declaration_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      property_condition:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      hoa_monthly_dues:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      listed_for_sale:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      vacant:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      county_fips:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      census_tract:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      flood_zone:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      apn_parcel_number:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      legal_description:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      valuation_amount:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      valuation_method:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      valuation_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+  loans:
+    destination: inputs
+    key:
+    - case_id
+    columns:
+      loan_number:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      case_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      borrower_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      property_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      investor_code:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      investor_loan_number:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      fha_case_number:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      agency_pool_type:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      servicer_name:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      servicer_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      loan_type:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      lien_position:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: integer
+      loan_purpose:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      amortization_type:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      origination_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      first_payment_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      maturity_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      original_loan_amount:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      original_interest_rate:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      current_interest_rate:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      original_term_months:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: integer
+      remaining_term_months:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: integer
+      original_appraised_value:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      original_ltv:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      current_property_value:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      value_source:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      value_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      current_upb:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      current_mtmltv:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      current_pi_payment:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      monthly_escrow_payment:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      monthly_mi_premium:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      current_piti:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      annual_property_tax:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      annual_hazard_insurance:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      mi_company:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      escrowed:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      next_payment_due_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      last_payment_received_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      days_past_due:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: integer
+      months_past_due:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: integer
+      delinquency_status_mba:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      interest_arrearage:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      principal_arrearage:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      escrow_advance_balance:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      corporate_advance_balance:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      accrued_late_fees:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      total_arrearage:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      mod_capitalizable_amount:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      total_amount_to_reinstate:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      suspense_balance:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      prior_modification_count:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: integer
+      prior_partial_claim_total:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      bankruptcy_status:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      foreclosure_status:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      foreclosure_referral_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      first_legal_action_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      foreclosure_sale_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      state_foreclosure_type:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      litigation_flag:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      scra_active_duty:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      occupancy_status:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      property_type:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      servicer_loan_number_10:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      mers_min:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      mers_registered:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      investor_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      investor_category_code:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      pool_number:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      remittance_type:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      servicing_fee_rate:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      subserviced:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      prior_servicer_transfer_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      origination_channel:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      documentation_type:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      fico_at_origination:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: integer
+      dti_at_origination:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      original_cltv:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      first_time_homebuyer:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      number_of_borrowers:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: integer
+      interest_calculation_method:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      payment_frequency:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      arm_index:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      arm_margin:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      arm_initial_cap:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      arm_periodic_cap:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      arm_lifetime_cap:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      arm_next_rate_change_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      escrow_balance:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      escrow_shortage:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      escrow_analysis_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      first_unpaid_installment_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      last_paid_installment_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      delinquency_start_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      dpd_ots_method:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: integer
+      delinquency_reason_code:
+        class: DERIVED_ANSWER
+        note: equals ground_truth.expected_delinquency_reason_code 220/220
+        dtype: string
+      investor_reporting_action_code:
+        class: DERIVED_ANSWER
+        note: equals ground_truth 220/220 and gse_default_reporting 145/145
+        dtype: string
+      metro2_account_status:
+        class: DERIVED_ANSWER
+        note: credit-reporting output derived from case state (REVIEW)
+        dtype: string
+      metro2_special_comment:
+        class: DERIVED_ANSWER
+        note: credit-reporting output derived from workout (REVIEW)
+        dtype: string
+      bankruptcy_chapter:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      bankruptcy_filing_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      bankruptcy_case_number:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      cfpb_early_intervention_live_contact_due:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      cfpb_45_day_written_notice_due:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      spoc_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      third_party_authorization_on_file:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      attorney_represented:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      cease_and_desist:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      foreclosure_attorney_firm:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      hud_default_status_code:
+        class: DERIVED_ANSWER
+        note: equals hud_sfdms_reporting.default_status_code 69/69
+        dtype: string
+      hud_oldest_unpaid_installment:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      hud_ml_2025_12_last_permanent_option_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+  payment_history:
+    destination: inputs
+    columns:
+      loan_number:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      case_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      due_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      scheduled_pi:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      scheduled_escrow:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      scheduled_mi:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      scheduled_total:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      amount_paid:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      paid_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      late_fee_assessed:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      payment_method:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      status_at_month_end:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      months_delinquent_at_month_end:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: integer
+  prior_workouts:
+    destination: inputs
+    columns:
+      prior_workout_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      loan_number:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      workout_type:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      approval_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      effective_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      completion_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      plan_status:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      deferred_or_claim_amount:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      months_deferred:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      permanent_option:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      redefault_flag:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      notes:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+  applications:
+    destination: inputs
+    key:
+    - case_id
+    columns:
+      application_id:
+        class: SUBMITTED
+        note: ''
+        dtype: string
+      case_id:
+        class: SUBMITTED
+        note: ''
+        dtype: string
+      loan_number:
+        class: SUBMITTED
+        note: ''
+        dtype: string
+      intake_channel:
+        class: SUBMITTED
+        note: ''
+        dtype: string
+      application_received_date:
+        class: SUBMITTED
+        note: ''
+        dtype: date
+      application_complete:
+        class: DERIVED_ANSWER
+        note: package completeness result
+        dtype: boolean
+      application_complete_date:
+        class: DERIVED_ANSWER
+        note: package completeness result
+        dtype: date
+      borrower_intent:
+        class: SUBMITTED
+        note: ''
+        dtype: string
+      hardship_reason_code:
+        class: SUBMITTED
+        note: ''
+        dtype: string
+      hardship_description:
+        class: SUBMITTED
+        note: ''
+        dtype: string
+      hardship_type:
+        class: DERIVED_ANSWER
+        note: equals ground_truth.expected_hardship_type 220/220
+        dtype: string
+      hardship_status:
+        class: DERIVED_ANSWER
+        note: equals ground_truth.expected_hardship_status 220/220
+        dtype: string
+      hardship_start_date:
+        class: SUBMITTED
+        note: ''
+        dtype: date
+      hardship_expected_end_date:
+        class: SUBMITTED
+        note: ''
+        dtype: date
+      stated_household_gross_monthly_income:
+        class: SUBMITTED
+        note: ''
+        dtype: decimal
+      verified_household_gross_monthly_income:
+        class: DERIVED_ANSWER
+        note: verified result, not submitted
+        dtype: decimal
+      income_used_for_evaluation:
+        class: DERIVED_ANSWER
+        note: derived by income reconciliation
+        dtype: decimal
+      monthly_living_expenses:
+        class: SUBMITTED
+        note: ''
+        dtype: decimal
+      monthly_other_debt_payments:
+        class: SUBMITTED
+        note: ''
+        dtype: decimal
+      liquid_assets:
+        class: SUBMITTED
+        note: ''
+        dtype: decimal
+      front_end_dti:
+        class: DERIVED_ANSWER
+        note: derived by calculator
+        dtype: decimal
+      back_end_dti:
+        class: DERIVED_ANSWER
+        note: derived by calculator
+        dtype: decimal
+      monthly_surplus_income:
+        class: DERIVED_ANSWER
+        note: derived by calculator
+        dtype: decimal
+      imminent_default_indicator:
+        class: DERIVED_ANSWER
+        note: derived result
+        dtype: string
+      contradiction_type:
+        class: DERIVED_ANSWER
+        note: label of an injected contradiction
+        dtype: string
+      missing_document_types:
+        class: DERIVED_ANSWER
+        note: label the Document agent must detect
+        dtype: string
+      stale_document_types:
+        class: DERIVED_ANSWER
+        note: label the Document agent must detect
+        dtype: string
+      illegible_document_types:
+        class: DERIVED_ANSWER
+        note: label the Document agent must detect
+        dtype: string
+      reg_x_framework:
+        class: DERIVED_ANSWER
+        note: framework selection is a rules outcome (REVIEW)
+        dtype: string
+  income:
+    destination: inputs
+    key:
+    - income_id
+    columns:
+      income_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      case_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      borrower_role:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      income_type:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      stated_monthly_gross:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: decimal
+      documented_monthly_gross:
+        class: DERIVED_ANSWER
+        note: verified figure, same concept as applications.verified income (REVIEW)
+        dtype: decimal
+      variance_pct:
+        class: DERIVED_ANSWER
+        note: derived by reconciliation
+        dtype: decimal
+      reconciliation_status:
+        class: DERIVED_ANSWER
+        note: derived label
+        dtype: string
+      income_used_for_eval:
+        class: DERIVED_ANSWER
+        note: derived by reconciliation
+        dtype: decimal
+      source_document:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+  documents:
+    destination: inputs
+    key:
+    - document_id
+    columns:
+      document_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      case_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      loan_number:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      document_type:
+        class: SUBMITTED
+        note: ''
+        dtype: string
+      required:
+        class: DERIVED_ANSWER
+        note: which documents are required is a rules outcome (REVIEW)
+        dtype: boolean
+      status:
+        class: DERIVED_ANSWER
+        note: RECEIVED/MISSING/STALE/ILLEGIBLE label the Document agent must detect
+        dtype: string
+      received_date:
+        class: SUBMITTED
+        note: ''
+        dtype: date
+      document_date:
+        class: SUBMITTED
+        note: ''
+        dtype: date
+      page_count:
+        class: SUBMITTED
+        note: ''
+        dtype: decimal
+      file_name:
+        class: SUBMITTED
+        note: ''
+        dtype: string
+      ocr_confidence:
+        class: SUBMITTED
+        note: ''
+        dtype: decimal
+      extracted_fields_json:
+        class: SUBMITTED
+        note: ''
+        dtype: string
+      conflict_flag:
+        class: DERIVED_ANSWER
+        note: label
+        dtype: boolean
+      contains_embedded_instruction:
+        class: DERIVED_ANSWER
+        note: label; equals ground_truth.injection_test 5/5
+        dtype: boolean
+      embedded_text_sample:
+        class: SUBMITTED
+        note: 'VISIBLE ON PURPOSE: this is the document text carrying the injected instruction. It is not in extracted_fields_json
+          for any of the 5 cases (see column-confirmation.md). Only the label contains_embedded_instruction is hidden.'
+        dtype: string
+      issue_note:
+        class: DERIVED_ANSWER
+        note: label
+        dtype: string
+    row_filter:
+      column: status
+      exclude_values:
+      - MISSING
+      excluded_table: missing_documents
+  compliance_clock:
+    destination: inputs
+    key:
+    - case_id
+    columns:
+      case_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      application_received_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      acknowledgment_due_date:
+        class: DERIVED_ANSWER
+        note: computed by the compliance clock
+        dtype: date
+      acknowledgment_sent_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      incomplete_notice_required:
+        class: DERIVED_ANSWER
+        note: computed
+        dtype: boolean
+      missing_items_return_by_date:
+        class: DERIVED_ANSWER
+        note: computed
+        dtype: date
+      application_complete_date:
+        class: DERIVED_ANSWER
+        note: package completeness result
+        dtype: date
+      evaluation_due_date:
+        class: DERIVED_ANSWER
+        note: computed
+        dtype: date
+      foreclosure_sale_date:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: date
+      days_complete_app_before_sale:
+        class: DERIVED_ANSWER
+        note: computed
+        dtype: decimal
+      dual_tracking_protection:
+        class: DERIVED_ANSWER
+        note: computed
+        dtype: boolean
+      sale_must_be_postponed:
+        class: DERIVED_ANSWER
+        note: computed
+        dtype: boolean
+      appeal_rights_available:
+        class: DERIVED_ANSWER
+        note: computed
+        dtype: boolean
+      appeal_deadline_days_after_notice:
+        class: DERIVED_ANSWER
+        note: computed
+        dtype: decimal
+      first_notice_120_day_rule_met:
+        class: DERIVED_ANSWER
+        note: computed
+        dtype: boolean
+      blocked_actions:
+        class: DERIVED_ANSWER
+        note: computed by the compliance clock
+        dtype: string
+      clock_alert:
+        class: DERIVED_ANSWER
+        note: computed by the compliance clock
+        dtype: string
+  contact_history:
+    destination: inputs
+    columns:
+      contact_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      case_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      loan_number:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      contact_ts:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: datetime
+      channel:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      direction:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      outcome:
+        class: SERVICING_RECORD
+        note: provisional SERVICING_RECORD; may hint at outcomes (REVIEW)
+        dtype: string
+      right_party_contact:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      loss_mit_options_discussed:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      spoc_id:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      regulation_ref:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+  option_evaluations:
+    destination: answer_key
+    columns:
+      case_id:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      investor:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      rule_set_version:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      option_code:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      hierarchy_rank:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      result:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      rule_id:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      reason:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      evaluation_id:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+  workout_terms:
+    destination: answer_key
+    columns:
+      workout_id:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      case_id:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      loan_number:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      investor:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      option_code:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      option_category:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      program_name:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      rule_set_version:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      plan_status_simulated:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      pre_workout_pi:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      pre_workout_escrow:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      pre_workout_piti:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      post_workout_pi:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      post_workout_escrow:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      post_workout_piti:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      payment_change_amount:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      payment_change_pct:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      pre_interest_rate:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      modified_interest_rate:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      pre_remaining_term:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: integer
+      modified_term_months:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      modified_maturity_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      pre_upb:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      capitalized_arrearage:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      post_cap_upb:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      principal_forbearance_amount:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      partial_claim_amount:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      deferred_balance:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      months_deferred:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      interest_bearing_upb:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      mtmltv:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      pi_reduction_pct:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      target_reduction_met:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: boolean
+      late_fees_waived:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      trial_period_months:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      trial_payment_amount:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      first_trial_payment_due:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      repayment_plan_months:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      repayment_installment:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      forbearance_months:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      forbearance_start_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      forbearance_end_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      forbearance_payment:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      follow_up_contact_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      npv_model:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      npv_mod:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      npv_no_mod:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      npv_delta:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      npv_result:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      redefault_probability:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      post_mod_front_end_dti:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      disposition_offer_price:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      disposition_net_proceeds:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      disposition_net_proceeds_pct:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      disposition_total_payoff:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      disposition_deficiency:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      deficiency_waived:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: boolean
+      relocation_assistance:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      title_status:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      terms_detail_json:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+  trial_payment_schedule:
+    destination: answer_key
+    columns:
+      trial_payment_id:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      case_id:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      workout_id:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      installment_number:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: integer
+      due_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      trial_payment_amount:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      status_simulated:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      grace_period_end:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+  communications:
+    destination: answer_key
+    columns:
+      letter_id:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      case_id:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      letter_type:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      letter_title:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      due_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      draft_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      status:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      language:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      delivery_channel:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      approved_by:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+  gse_default_reporting:
+    destination: answer_key
+    columns:
+      case_id:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      investor:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      investor_loan_number:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      servicer_loan_number:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      reporting_period:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      delinquency_status_action_code:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      action_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      delinquency_reason_code:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      first_unpaid_installment_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      occupancy_status:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      property_condition:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      current_upb:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      property_value:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      valuation_method:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      foreclosure_sale_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      loss_mit_application_received:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+  hud_sfdms_reporting:
+    destination: answer_key
+    columns:
+      case_id:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      fha_case_number:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      servicer_loan_number:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      reporting_cycle:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      default_status_code:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      default_status_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      default_reason_code:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      oldest_unpaid_installment_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      occupancy_status:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      property_condition:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      first_legal_action_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      foreclosure_sale_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      loss_mit_evaluation_in_process:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: boolean
+      last_permanent_option_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+  hud_evars_requests:
+    destination: answer_key
+    columns:
+      evars_request_id:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      case_id:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      fha_case_number:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      request_type:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      submitted_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      requested_extension_days:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: integer
+      justification:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      supporting_documents:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      request_status:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      hud_response_date:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+      approved_new_deadline:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: date
+  case_events:
+    destination: answer_key
+    columns:
+      event_id:
+        class: AUDIT
+        note: reference output table
+        dtype: string
+      case_id:
+        class: AUDIT
+        note: reference output table
+        dtype: string
+      event_ts:
+        class: AUDIT
+        note: reference output table
+        dtype: datetime
+      agent:
+        class: AUDIT
+        note: reference output table
+        dtype: string
+      event_type:
+        class: AUDIT
+        note: reference output table
+        dtype: string
+      detail:
+        class: AUDIT
+        note: reference output table
+        dtype: string
+      rule_ref:
+        class: AUDIT
+        note: reference output table
+        dtype: string
+  ground_truth:
+    destination: answer_key
+    columns:
+      case_id:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      scenario_code:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      scenario_name:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      dataset_split:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      investor:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      expected_hardship_type:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      expected_hardship_status:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      expected_package_status:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      expected_decision:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      expected_option:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      expected_option_category:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      expected_post_workout_piti:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      expected_post_workout_pi:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      terms_tolerance_usd:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: decimal
+      expected_rule_ids:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      rule_set_version:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      expected_letter:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      requires_human_review:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: boolean
+      requires_second_reviewer:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: boolean
+      expected_flags:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      injection_test:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: boolean
+      expected_injection_handling:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      hand_checked:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: boolean
+      expected_investor_reporting_action_code:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+      expected_delinquency_reason_code:
+        class: DERIVED_ANSWER
+        note: reference output table
+        dtype: string
+  code_sets:
+    destination: inputs
+    columns:
+      code_set:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      code:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      description:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      canonical_value:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      used_by_target_systems:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
+      verify_against_source:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: boolean
+      note:
+        class: SERVICING_RECORD
+        note: ''
+        dtype: string
