@@ -35,14 +35,15 @@ A multi-agent system that takes a delinquent borrower's request for help from in
 
 ### VII. Keep It Simple
 - Build one thin end-to-end slice (one clean case, intake to draft decision) before adding more.
-- Use deterministic code where code is enough. Add an agent or an LLM call only where judgement is needed.
-- Don't add libraries, services, or abstractions that no requirement needs.
+- Use deterministic code for facts, calculations and checks, and expose it to agents as tools. Agents do the judgement and sequencing; they never replace the deterministic code behind the tools.
+- Don't add libraries, services, or abstractions that no requirement needs. A local MCP server is permitted because the owner requires agents to get their facts through MCP tool calls.
 
 ## Technical Constraints
 
 - **Languages and tests:** Python with pytest for the backend and agents. The UI is React with TypeScript and talks only to the API.
 - **Stack:** FastAPI for the API, LangGraph for orchestration, SQLite for storage, local Ollama for models. Library versions are chosen in each plan.
 - **Models:** run locally through Ollama. The model name and endpoint MUST come from configuration, not code, so models can be swapped.
+- **Agent tools:** agent tools MUST be served over MCP by a local server. Its address and settings MUST come from the environment file, not code.
 - **Secrets:** no API keys, tokens, or credentials in the repo or in notebooks.
 - **Rule values:** the supplied rule parameters are illustrative. Each value MUST be confirmed against the primary investor guide before it is treated as correct.
 - **Scope:** Fannie Mae is the core. FHA is the second investor. Disposition (short sale, deed-in-lieu), bankruptcy, foreclosure, voice channels, and real borrower data are out of scope.
@@ -59,4 +60,6 @@ A feature is done when:
 
 This constitution overrides other practices. Any change needs a short written reason and a version bump. Specs, plans, and tasks MUST be checked against it before implementation.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-01 | **Last Amended**: 2026-11-05
+**Amendment 1.2.0 (2026-11-12):** the owner chose an agent-only design (spec 006) with the deterministic functions kept as tools behind an MCP server. Principle VII and Technical Constraints were reworded to allow it. Principles I to VI are unchanged.
+
+**Version**: 1.2.0 | **Ratified**: 2026-11-01 | **Last Amended**: 2026-11-12
