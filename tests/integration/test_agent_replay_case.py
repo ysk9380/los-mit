@@ -26,7 +26,7 @@ def keys(g):
 
 
 def run_case(make_service):
-    svc = make_service(FakeAgentModel(policy=A.hallucinating(), model="scripted-7b"), tag="live")
+    svc = make_service(FakeAgentModel(policy=A.perfect_all(), model="scripted-7b"), tag="live")
     client = TestClient(create_app(svc))
     open_case(client)                                                    # one document left out: the agent runs and pauses
     client.post(f"/borrower/cases/{CASE}/documents", json={"loan_number": loan_of(CASE), "document_type": "BANK_STATEMENT_M2"})

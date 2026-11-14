@@ -14,7 +14,8 @@ from typing import Any
 
 from loss_mit.audit.log import dumps
 
-from .models import DECISIONS, FINDING_KINDS, OUTCOMES, RUN_STATUSES, STAGES, WorkflowError
+from .models import (AGENT_OUTCOMES, DECISIONS, FINDING_KINDS, OUTCOMES, RUN_STATUSES, STAGES, STOP_REASONS, STOP_STEPS,
+                     WorkflowError)
 
 
 def _q(vals) -> str:
@@ -47,6 +48,9 @@ create table if not exists case_run (
   step text, run_no integer not null default 1, round integer not null default 1,
   draft_version integer not null default 0, input_digest text, plan_choices_json text, final_outcome text,
   seed_from_store integer not null default 1,
+  stopped_agent text check (stopped_agent is null or stopped_agent in ('DOCUMENT','HARDSHIP_INCOME','OPTIONS')),
+  stop_reason text check (stop_reason is null or stop_reason in ({_q(STOP_REASONS)})),
+  stopped_step text check (stopped_step is null or stopped_step in ({_q(STOP_STEPS)})), stopped_at text,
   created_at text not null, updated_at text not null);
 create table if not exists uploaded_document (
   case_id text not null, document_type text not null, document_date text, received_date text, page_count real,
@@ -92,8 +96,10 @@ create table if not exists reviewer_decision (
 create table if not exists agent_run (
   id integer primary key autoincrement, case_id text not null, run_no integer not null,
   agent text not null check (agent in ('DOCUMENT','HARDSHIP_INCOME','OPTIONS')), model text,
-  outcome text not null check (outcome in ('COMPLETED','STOPPED_STEPS','STOPPED_TIME','STOPPED_REPEAT','FELL_BACK_UNAVAILABLE','FELL_BACK_INVALID','DISABLED')),
-  steps_json text not null, answer_json text, reconciliation_json text, seconds real, started_at text, ended_at text);
+  attempt integer not null default 1,
+  outcome text not null check (outcome in ({_q(AGENT_OUTCOMES)}) or outcome = 'DISABLED'),
+  steps_json text not null, answer_json text, reconciliation_json text, seconds real, started_at text, ended_at text,
+  unique (case_id, run_no, agent, attempt));
 create table if not exists assistant_exchange (
   id integer primary key autoincrement, case_id text not null, run_no integer not null, reviewer text not null,
   question text not null, answerable integer not null, answer text not null, citations_json text not null,
@@ -112,10 +118,16 @@ def now() -> str:
 
 
 class WorkflowStore:
-    def __init__(self, path: str | Path):
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
+    def __init__(self, path: str | Path, readonly: bool = False):
+        """`readonly=True` opens the file read-only (SQLite mode=ro): the MCP tool server uses it, so it has no way to write."""
         self.path = str(path)
+        self.readonly = readonly
         self._lock = threading.RLock()
+        if readonly:
+            self._c = sqlite3.connect(f"file:{self.path}?mode=ro", uri=True, check_same_thread=False, isolation_level=None, timeout=5)
+            self._c.row_factory = sqlite3.Row
+            return
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
         self._c = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
         self._c.row_factory = sqlite3.Row
         self._c.executescript(SCHEMA)
@@ -242,14 +254,27 @@ class WorkflowStore:
         r = self._one("select * from borrower_statement where case_id=?", (case_id,))
         return {"statement": json.loads(r["statement_json"]), "submitted_at": r["submitted_at"]} if r else None
 
+    def next_attempt(self, case_id: str, run_no: int, agent: str) -> int:
+        r = self._one("select max(attempt) as m from agent_run where case_id=? and run_no=? and agent=?", (case_id, run_no, agent))
+        return int(r["m"] or 0) + 1
+
     def put_agent_run(self, case_id: str, run_no: int, agent: str, model: str, outcome: str, steps: list,
                       answer: dict | None, reconciliation: dict | None, seconds: float) -> int:
+        """Adds one attempt. An earlier attempt of the same agent is never overwritten (spec 006)."""
         t = now()
-        cur = self._x("insert into agent_run(case_id,run_no,agent,model,outcome,steps_json,answer_json,reconciliation_json,"
-                      "seconds,started_at,ended_at) values (?,?,?,?,?,?,?,?,?,?,?)",
-                      (case_id, run_no, agent, model, outcome, dumps(steps), dumps(answer) if answer is not None else None,
-                       dumps(reconciliation) if reconciliation is not None else None, seconds, t, t))
+        with self._lock:
+            attempt = self.next_attempt(case_id, run_no, agent)
+            cur = self._x("insert into agent_run(case_id,run_no,agent,model,attempt,outcome,steps_json,answer_json,reconciliation_json,"
+                          "seconds,started_at,ended_at) values (?,?,?,?,?,?,?,?,?,?,?,?)",
+                          (case_id, run_no, agent, model, attempt, outcome, dumps(steps), dumps(answer) if answer is not None else None,
+                           dumps(reconciliation) if reconciliation is not None else None, seconds, t, t))
         return int(cur.lastrowid)
+
+    def set_stopped(self, case_id: str, agent: str, reason: str, step: str) -> None:
+        self.update_run(case_id, status="AGENT_STOPPED", stopped_agent=agent, stop_reason=reason, stopped_step=step, stopped_at=now())
+
+    def clear_stopped(self, case_id: str) -> None:
+        self.update_run(case_id, stopped_agent=None, stop_reason=None, stopped_step=None, stopped_at=None)
 
     def agent_runs(self, case_id: str, run_no: int) -> list[dict]:
         rows = self._all("select * from agent_run where case_id=? and run_no=? order by id", (case_id, run_no))

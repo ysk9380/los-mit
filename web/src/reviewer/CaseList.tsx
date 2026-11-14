@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import { ApiError, call } from "../api/errors";
 import type { CaseListEntry } from "../api/types";
 import { STATUS_BADGE, ageOf, reviewerName, words } from "./format";
+import { STOP_TEXT } from "./StoppedBanner";
 
 const POLL_MS = 5000;
 
@@ -34,7 +35,7 @@ export function CaseList() {
               {cases.map((c) => (
                 <tr key={c.case_id}>
                   <td><Link to={`/reviewer/case/${c.case_id}`}>{c.case_id}</Link></td>
-                  <td><span className={`badge ${STATUS_BADGE[c.status] ?? "info"}`}>{words(c.status)}</span></td>
+                  <td><span className={`badge ${STATUS_BADGE[c.status] ?? "info"}`}>{c.status === "AGENT_STOPPED" ? "Agent stopped" : words(c.status)}</span>{c.stop_reason && <div>{STOP_TEXT[c.stop_reason] ?? c.stop_reason}</div>}</td>
                   <td>{c.final_outcome ? words(c.final_outcome.replace("OPTION:", "")) : words(c.outcome)}</td>
                   <td>{ageOf(c.created_at)}</td>
                   <td>{c.waits_on_person ? <strong>Waits on you{c.stage_needed ? ` (${c.stage_needed.toLowerCase()} review)` : " (re-run)"}</strong> : ""}</td>

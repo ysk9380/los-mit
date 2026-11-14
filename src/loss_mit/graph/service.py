@@ -8,6 +8,7 @@ from langgraph.types import Command
 
 from loss_mit.audit.log import AuditLog
 from loss_mit.workflow.models import DecisionIn, WorkflowError
+from loss_mit.workflow.record import build_record
 from loss_mit.workflow.store import WorkflowStore
 
 from . import guards
@@ -103,6 +104,12 @@ class CaseWorkflowService:
 
     def rerun(self, case_id: str) -> dict:
         run = self._run(case_id, "rerun")
+        if run["status"] == "AGENT_STOPPED":
+            # an agent could not finish: resume the graph, which goes back to the step that stopped (spec 006)
+            self.log.append(case_id, "INPUT", "service", "rerun", {})
+            self.store.update_run(case_id, status="RUNNING")
+            self._invoke(case_id, run["run_no"], Command(resume={"rerun": True}))
+            return self.status(case_id)
         if run["status"] != "NEEDS_RERUN":
             raise self._refuse(case_id, "rerun", WorkflowError("WRONG_STATE", "the case does not need a re-run"),
                                {"status": run["status"]})
@@ -166,31 +173,8 @@ class CaseWorkflowService:
                 "thread_id": thread_id(case_id, run["run_no"])}
 
     def get(self, case_id: str) -> dict:
-        run = self._run(case_id, "get")
-        v, n = run["draft_version"], run["run_no"]
-        draft = self.store.draft(case_id, v) if v else None
-        out = {**self.status(case_id), "run_no": n, "round": run["round"], "draft": None,
-               "findings": self.store.findings(case_id, n), "deadlines": self.store.deadlines(case_id, n),
-               "reviews": self.store.decisions(case_id), "assessment": self.store.assessment(case_id, n),
-               "letters": [], "checker": None, "borrower_statement": None, "statement_vs_record": [],
-               "agent_runs": self.store.agent_runs(case_id, n)}
-        st = self.store.get_statement(case_id)
-        if st:
-            from .statement import statement_vs_record
-            out["borrower_statement"] = st
-            out["statement_vs_record"] = statement_vs_record(st["statement"], self.store.get_kv(case_id, n, "snapshot"))
-        if draft:
-            out["draft"] = {"version": draft["version"], "status": draft["status"], "outcome": draft["outcome"],
-                            "recommended_option": draft["recommended_option"], "terms": draft["terms"],
-                            "citations": draft["citations"], "rule_refs": draft["rule_refs"],
-                            "requires_second_review": draft["requires_second_review"],
-                            "detail": draft["payload"]}
-            out["letters"] = [{"letter_type": x["letter_type"], "status": x["status"], "body": x["body"]}
-                              for x in self.store.letters(case_id, v)]
-            cr = self.store.checker_report(case_id, v)
-            if cr:
-                out["checker"] = {"verdict": cr["verdict"], "checks": cr["checks"], "model": cr["model"]}
-        return out
+        self._run(case_id, "get")
+        return build_record(self.store, case_id)
 
     def check_action(self, case_id: str, action: str, actor: str) -> dict:
         """Ask whether an action may proceed. It only evaluates the compliance clock and logs the answer; it performs

@@ -403,6 +403,7 @@ export interface components {
             status: string;
             /** Step */
             step?: string | null;
+            stopped?: components["schemas"]["StoppedOut"] | null;
             /** Thread Id */
             thread_id: string;
         } & {
@@ -435,6 +436,8 @@ export interface components {
             status: string;
             /** Step */
             step?: string | null;
+            /** Stop Reason */
+            stop_reason?: string | null;
             /** Updated At */
             updated_at: string;
             /** Waits On Person */
@@ -809,6 +812,22 @@ export interface components {
             step?: string | null;
             /** Thread Id */
             thread_id: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * StoppedOut
+         * @description An agent could not finish and the case is waiting for a re-run (spec 006). Enumerated values only.
+         */
+        StoppedOut: {
+            /** Agent */
+            agent: string;
+            /** At */
+            at?: string | null;
+            /** Reason */
+            reason: string;
+            /** Step */
+            step: string;
         } & {
             [key: string]: unknown;
         };

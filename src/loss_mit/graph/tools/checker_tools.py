@@ -38,7 +38,7 @@ def manifest_of(record: dict) -> dict:
 @audited("recompute_draft")
 def recompute_draft(record: dict) -> dict:
     """Run eligibility and terms again from the record alone, with the same engine."""
-    from loss_mit.graph.nodes.options import prior_inputs
+    from loss_mit.graph.tools.rules_tools import prior_inputs
     from loss_mit.graph.tools.rules_tools import compute_terms_tool, evaluate_eligibility_tool
     snap, d = record["case"], record["draft"]
     kinds = {}

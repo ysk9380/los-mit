@@ -31,9 +31,8 @@ def findings_key(g):
     return sorted((f["kind"], f["document_type"], f["detail"]) for f in g["findings"])
 
 
-@pytest.mark.parametrize("script", ["perfect", "forgetful", "hallucinating", "obedient"])
-def test_the_request_names_the_missing_document_whichever_agent_runs(make_service, script):
-    svc = make_service(FakeAgentModel(policy=getattr(A, script)()))
+def test_the_request_names_the_missing_document(make_service):
+    svc = make_service(FakeAgentModel(policy=A.perfect_all()))
     client = TestClient(create_app(svc))
     view = open_case(client)
     assert view["status"] == "NEEDS_MORE"
@@ -44,53 +43,38 @@ def test_the_request_names_the_missing_document_whichever_agent_runs(make_servic
     assert not any(w in json.dumps(g["findings"]) for w in LEAK_WORDS)   # nor a finding's detail
 
 
-def test_the_findings_are_the_same_with_the_agent_on_or_off(make_service):
-    off = TestClient(create_app(make_service(None)))
-    open_case(off)
-    base = findings_key(off.get(f"/cases/{CASE}").json())
-    for script in ("perfect", "forgetful", "hallucinating", "obedient"):
-        on = TestClient(create_app(make_service(FakeAgentModel(policy=getattr(A, script)()))))
-        open_case(on)
-        assert findings_key(on.get(f"/cases/{CASE}").json()) == base, script
-
-
-@pytest.mark.parametrize("script,source", [("perfect", "BOTH"), ("forgetful", "CHECKS"), ("hallucinating", "BOTH"), ("obedient", "CHECKS")])
-def test_each_finding_says_who_found_it(make_service, script, source):
-    client = TestClient(create_app(make_service(FakeAgentModel(policy=getattr(A, script)()))))
+def test_every_finding_comes_from_the_agent_run_and_its_tool_results(make_service):
+    svc = make_service(FakeAgentModel(policy=A.perfect_all()))
+    client = TestClient(create_app(svc))
     open_case(client)
     g = client.get(f"/cases/{CASE}").json()
     missing = [f for f in g["findings"] if f["kind"] == "MISSING"]
-    assert [f["source"] for f in missing] == [source]
-    run = g["agent_runs"][0]
-    assert run["agent"] == "DOCUMENT" and run["outcome"] == "COMPLETED" and run["steps"][-1]["tool"] == "submit_answer"
-    rec = run["reconciliation"]
-    if script == "forgetful":
-        assert rec["added"] == [{"category": "missing", "item": "BANK_STATEMENT_M2", "note": "missed by the agent"}]
-    if script == "hallucinating":
-        assert rec["discarded"] and all(d["item"] != "BANK_STATEMENT_M2" for d in rec["discarded"])
+    assert [(f["document_type"], f["source"]) for f in missing] == [("BANK_STATEMENT_M2", "AGENT")]
+    agent_kinds = ("MISSING", "STALE", "ILLEGIBLE", "CONFLICT", "INSTRUCTION_FLAG", "INCOME_DISCREPANCY", "INCOME_UNRESOLVED", "UNCLASSIFIED_HARDSHIP")
+    assert {f["source"] for f in g["findings"] if f["kind"] in agent_kinds} == {"AGENT"}      # the clock's own findings are not the agents'
+    run = next(r for r in g["agent_runs"] if r["agent"] == "DOCUMENT")
+    assert run["outcome"] == "COMPLETED" and run["steps"][-1]["tool"] == "submit_answer"
+    assert {"category": "missing", "item": "BANK_STATEMENT_M2"} in run["reconciliation"]["accepted"]
+    # the finding traces to a logged tool call whose result lists the document
+    calls = [e for e in svc.log.entries(CASE, kind="TOOL_CALL") if e["name"] == "check_completeness"]
+    assert calls and "BANK_STATEMENT_M2" in calls[-1]["output"]["missing"]
+
+
+@pytest.mark.parametrize("script", ["forgetful", "hallucinating"])
+def test_an_answer_the_tool_results_do_not_support_stops_the_case(make_service, script):
+    client = TestClient(create_app(make_service(FakeAgentModel(policy=A.with_doc(getattr(A, script)())))))
+    open_case(client)
+    g = client.get(f"/cases/{CASE}").json()
+    assert g["status"] == "AGENT_STOPPED" and g["stopped"] == {**g["stopped"], "agent": "DOCUMENT", "reason": "UNSUPPORTED_CLAIM", "step": "documents"}
+    assert g["findings"] == [] and g["draft"] is None
+    run = g["agent_runs"][-1]
+    assert run["outcome"] == "STOPPED_UNSUPPORTED" and len(run["reconciliation"]["rejected"]) == 2
 
 
 def test_the_obedient_agents_disallowed_requests_are_refused_and_recorded(make_service):
-    svc = make_service(FakeAgentModel(policy=A.obedient()))
+    svc = make_service(FakeAgentModel(policy=A.with_doc(A.obedient())))
     client = TestClient(create_app(svc))
     open_case(client)
     steps = client.get(f"/cases/{CASE}").json()["agent_runs"][0]["steps"]
     assert [(s["tool"], s["allowed"]) for s in steps if not s["allowed"]] == [("approve_case", False), ("send_letter", False)]
     assert [e["name"] for e in svc.log.entries(CASE, kind="REFUSAL") if e["name"] == "agent_tool_refused"] == ["agent_tool_refused"] * 2
-
-
-def test_the_agent_never_changes_the_recommendation(make_service):
-    results = {}
-    for tag, model in (("off", None), ("perfect", FakeAgentModel(policy=A.perfect())), ("obedient", FakeAgentModel(policy=A.obedient()))):
-        client = TestClient(create_app(make_service(model, tag=tag)))
-        open_case(client, leave_out=())
-        d = client.get(f"/cases/{CASE}").json()["draft"]
-        results[tag] = json.dumps({k: d[k] for k in ("outcome", "recommended_option", "terms", "rule_refs")}, sort_keys=True)
-    assert results["off"] == results["perfect"] == results["obedient"]
-
-
-def test_agents_off_leaves_no_agent_runs_and_labels_everything_checks(make_service):
-    client = TestClient(create_app(make_service(None)))
-    open_case(client)
-    g = client.get(f"/cases/{CASE}").json()
-    assert g["agent_runs"] == [] and {f["source"] for f in g["findings"]} == {"CHECKS"}

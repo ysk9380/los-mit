@@ -17,3 +17,5 @@ class CaseState(TypedDict, total=False):
     second_decision: Optional[str]
     first_reviewer: Optional[str]
     final_ok: bool
+    stopped: Optional[dict]        # {agent, reason, step} when an agent could not finish (spec 006)
+    resume_step: Optional[str]     # the step to go back to after a stopped agent is re-run

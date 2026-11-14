@@ -1,14 +1,14 @@
 """A run stopped at the review interrupt resumes from its checkpoint after a restart (T034)."""
 from loss_mit.audit.log import AuditLog
 from loss_mit.graph import settings as S
-from loss_mit.graph.env import Env
+from tests.fixtures.agents_env import make_env
 from loss_mit.graph.service import CaseWorkflowService
 from loss_mit.workflow.models import DecisionIn
 from loss_mit.workflow.store import WorkflowStore
 
 
 def new_service():
-    env = Env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()))
+    env = make_env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()))
     return CaseWorkflowService(env, str(S.checkpoint_db_path()))
 
 

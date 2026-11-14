@@ -1,4 +1,4 @@
-"""The StateGraph (contracts/graph.md). Edges are chosen by routing.py over typed state, never by model output.
+"""The StateGraph (contracts/graph.md; spec 006 adds agent_stopped). Edges are chosen by routing.py over typed state, never by model output.
 
 `finalize` is entered only from route_decision or route_second. One checkpoint thread per run (case id, then
 `case#n` for re-runs). Optional pipeline stages are listed in PIPELINE so a story adds a node without touching edges.
@@ -15,6 +15,7 @@ from loss_mit.audit.wrap import node_scope
 
 from . import routing
 from .env import Env
+from .nodes.agent_stopped import agent_stopped
 from .nodes.await_documents import await_documents
 from .nodes.checker import checker
 from .nodes.clock import clock_step
@@ -30,7 +31,7 @@ from .state import CaseState
 NODES: dict[str, Callable] = {
     "intake": intake, "documents": documents, "await_documents": await_documents,
     "hardship_income": hardship_income, "options": options, "letters": letters, "checker": checker, "review": review, "second_review": second_review,
-    "finalize": finalize,
+    "finalize": finalize, "agent_stopped": agent_stopped,
 }
 # stages between options and review, in order; letters and the checker are added here in their story phases
 PIPELINE_AFTER_OPTIONS: list[str] = ["letters", "checker"]
@@ -56,13 +57,16 @@ def build_graph(env: Env, checkpoint_path: str):
     g = StateGraph(CaseState)
     for name, fn in NODES.items():
         g.add_node(name, _wrap(name, fn, env))
-    chain = ["options", *PIPELINE_AFTER_OPTIONS, "review"]
+    chain = ["letters", *[n for n in PIPELINE_AFTER_OPTIONS if n != "letters"], "review"]
     g.add_edge(START, "intake")
     g.add_edge("intake", "documents")
     g.add_conditional_edges("documents", routing.route_after_documents,
-                            {"await_documents": "await_documents", "hardship_income": "hardship_income"})
+                            {"await_documents": "await_documents", "hardship_income": "hardship_income", "agent_stopped": "agent_stopped"})
     g.add_edge("await_documents", "documents")
-    g.add_edge("hardship_income", "options")
+    g.add_conditional_edges("hardship_income", routing.route_after_hardship, {"options": "options", "agent_stopped": "agent_stopped"})
+    g.add_conditional_edges("options", routing.route_after_options, {"letters": "letters", "agent_stopped": "agent_stopped"})
+    g.add_conditional_edges("agent_stopped", routing.route_after_stop,
+                            {"documents": "documents", "hardship_income": "hardship_income", "options": "options"})
     for a, b in zip(chain, chain[1:]):
         g.add_edge(a, b)
     g.add_conditional_edges("review", routing.route_decision,

@@ -7,7 +7,7 @@ from loss_mit.graph.tools.case_tools import get_case_snapshot_tool
 from loss_mit.workflow.models import DecisionIn
 
 ENTRY_KEYS = {"case_id", "status", "step", "outcome", "recommended_option", "final_outcome", "created_at", "updated_at",
-              "waits_on_person", "stage_needed", "open_flags", "checker_verdict"}
+              "waits_on_person", "stage_needed", "open_flags", "checker_verdict", "stop_reason"}
 
 
 @pytest.fixture()
@@ -112,3 +112,14 @@ def test_a_different_statement_shows_which_fields_differ(client, clean_case_id):
     rows = {r["field"]: r for r in client.get(f"/cases/{clean_case_id}").json()["statement_vs_record"]}
     assert not rows["hardship_reason"]["matches"] and not rows["hardship_start_date"]["matches"]
     assert not rows["monthly_income"]["matches"] and rows["monthly_expenses"]["matches"] and not rows["keep_home"]["matches"]
+
+
+def test_a_stopped_case_shows_its_state_and_reason_and_waits_for_a_person(make_service):
+    from fastapi.testclient import TestClient
+    from loss_mit.api.app import create_app
+    from loss_mit.graph.llm import FakeAgentModel
+    from tests.fixtures import agent_scripts as A
+    svc = make_service(FakeAgentModel(policy=A.unavailable()))
+    svc.submit("LM-2026-00001")
+    e = TestClient(create_app(svc)).get("/cases").json()["cases"][0]
+    assert e["status"] == "AGENT_STOPPED" and e["stop_reason"] == "MODEL_UNAVAILABLE" and e["waits_on_person"] is True and e["stage_needed"] is None

@@ -15,6 +15,11 @@ export function status(c: CaseDetail) {
 }
 
 export function rerun(c: CaseDetail) {
+  if (c.status === "AGENT_STOPPED") {              // spec 006: the stopped step runs again and the case reaches review
+    c.status = "AWAITING_REVIEW";
+    (c as { stopped?: unknown }).stopped = null;
+    return HttpResponse.json(status(c));
+  }
   if (c.status !== "NEEDS_RERUN") return fail("WRONG_STATE", "the case does not need a re-run", 409);
   c.status = "AWAITING_REVIEW";
   if (c.draft) c.draft = { ...c.draft, status: "DRAFT" };

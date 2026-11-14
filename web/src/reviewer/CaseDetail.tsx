@@ -14,6 +14,7 @@ import { History } from "./History";
 import { Letters } from "./Letters";
 import { Recommendation } from "./Recommendation";
 import { StatementVsRecord } from "./StatementVsRecord";
+import { StoppedBanner } from "./StoppedBanner";
 import { STATUS_BADGE, words } from "./format";
 
 export const CASE_NOT_FOUND = "We could not find that case.";
@@ -43,6 +44,7 @@ export function CaseDetail() {
         <>
           <p><span className={`badge ${STATUS_BADGE[c.status] ?? "info"}`}>{words(c.status)}</span>
             {c.final_outcome && <> Final outcome: <strong>{words(c.final_outcome.replace("OPTION:", ""))}</strong></>}</p>
+          <StoppedBanner c={c} reload={load} />
           <Flags findings={c.findings} />
           <Recommendation draft={c.draft} />
           <Citations draft={c.draft} />
@@ -53,7 +55,7 @@ export function CaseDetail() {
           <StatementVsRecord rows={c.statement_vs_record} />
           <History reviews={c.reviews} />
           <Assistant caseId={c.case_id} />
-          <DecisionPanel c={c} reload={load} />
+          {!c.stopped && <DecisionPanel c={c} reload={load} />}
           <p><button type="button" onClick={() => void load()}>Refresh</button></p>
         </>
       )}

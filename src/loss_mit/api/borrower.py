@@ -36,6 +36,7 @@ STATUS_TEXT = {
 }
 RUN_TO_STATUS = {"RUNNING": "RECEIVED", "AWAITING_DOCUMENTS": "NEEDS_MORE", "AWAITING_REVIEW": "UNDER_REVIEW",
                  "AWAITING_SECOND_REVIEW": "UNDER_REVIEW", "NEEDS_RERUN": "UNDER_REVIEW", "FINAL": "DECISION_MADE",
+                 "AGENT_STOPPED": "RECEIVED",      # the borrower sees an ordinary "being processed" (spec 006: no agent or model details)
                  "FAILED": "NEEDS_ATTENTION"}
 REASON_OF_KIND = {"MISSING": "MISSING", "STALE": "STALE", "ILLEGIBLE": "UNREADABLE"}
 REQUEST_TEXT = {"MISSING": "We have not received your {label}.",

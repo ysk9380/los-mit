@@ -4,6 +4,18 @@ import { words } from "./format";
 
 type Run = CaseDetail["agent_runs"][number];
 
+// spec 006: with no standard path, a run that did not complete stopped the case, and the case waits for a re-run
+const STOPPED_TEXT: Record<string, string> = {
+  STOPPED_STEPS: "The agent was stopped at its step limit. The case is waiting for a re-run.",
+  STOPPED_TIME: "The agent was stopped at its time limit. The case is waiting for a re-run.",
+  STOPPED_REPEAT: "The agent was stopped because it repeated a call. The case is waiting for a re-run.",
+  STOPPED_UNSUPPORTED: "The agent's answer claimed something its own tool results do not support. The case is waiting for a re-run.",
+  FELL_BACK_UNAVAILABLE: "The model was not available. The case is waiting for a re-run.",
+  FELL_BACK_INVALID: "The agent's answer was not valid. The case is waiting for a re-run.",
+  TOOLS_UNAVAILABLE: "The tool server was not available. The case is waiting for a re-run.",
+};
+
+// the sentences below belong to cases run before spec 006, when a standard path supplied the result
 const OUTCOME_TEXT: Record<string, string> = {
   STOPPED_STEPS: "The agent was stopped at its step limit. The standard checks supplied the result.",
   STOPPED_TIME: "The agent was stopped at its time limit. The standard checks supplied the result.",
@@ -19,9 +31,11 @@ type Row = { outcome: string; what: string; note: string };
 const hasArgs = (a: unknown) => !!a && typeof a === "object" && Object.keys(a as object).length > 0;
 
 /** One row per claim, in the order confirmed, added, discarded, replaced, overridden. */
-function claimRows(rec: { confirmed?: Claim[]; added?: Claim[]; discarded?: Claim[]; replaced?: { option: string; reason: string }[];
+function claimRows(rec: { accepted?: Claim[]; rejected?: { reason: string }[]; confirmed?: Claim[]; added?: Claim[]; discarded?: Claim[]; replaced?: { option: string; reason: string }[];
   overridden?: { field: string; agent: string; standard: string }[] }): Row[] {
   return [
+    ...(rec.accepted ?? []).map((c) => ({ outcome: "Accepted: supported by the tool results", what: `${words(c.category)}: ${c.item}`, note: c.note ?? "" })),
+    ...(rec.rejected ?? []).map((c) => ({ outcome: "Rejected: not supported by the tool results", what: "", note: c.reason })),
     ...(rec.confirmed ?? []).map((c) => ({ outcome: "Confirmed by the checks", what: `${words(c.category)}: ${c.item}`, note: c.note ?? "" })),
     ...(rec.added ?? []).map((c) => ({ outcome: "Missed by the agent, added by the checks", what: `${words(c.category)}: ${c.item}`, note: c.note ?? "" })),
     ...(rec.discarded ?? []).map((c) => ({ outcome: "Claimed by the agent, not confirmed", what: `${words(c.category)}: ${c.item}`, note: c.note ?? "" })),
@@ -40,8 +54,9 @@ export function AgentActivity({ runs }: { runs: CaseDetail["agent_runs"] }) {
         const rows = claimRows((r.reconciliation ?? {}) as Parameters<typeof claimRows>[0]);
         return (
           <div className="panel" key={i}>
-            <h3>{words(r.agent)} agent ({r.model})</h3>
-            <p>{r.outcome === "COMPLETED" ? `Completed in ${r.steps.length} steps (${r.seconds} s).` : OUTCOME_TEXT[r.outcome] ?? r.outcome}</p>
+            <h3>{words(r.agent)} agent ({r.model}){(r as { attempt?: number }).attempt && (r as { attempt?: number }).attempt! > 1 ? `, attempt ${(r as { attempt?: number }).attempt}` : ""}</h3>
+            <p>{r.outcome === "COMPLETED" ? `Completed in ${r.steps.length} steps (${r.seconds} s).`
+              : ("accepted" in (r.reconciliation ?? {}) ? STOPPED_TEXT[r.outcome] : OUTCOME_TEXT[r.outcome]) ?? OUTCOME_TEXT[r.outcome] ?? r.outcome}</p>
             {r.steps.length > 0 && (
               <div className="scroll-x">
                 <table className="agent-steps">

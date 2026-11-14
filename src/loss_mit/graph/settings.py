@@ -39,7 +39,6 @@ class Settings(BaseModel):
     ocr_min_confidence: float
     income_tolerance_pct: float
     pause_on_missing_documents: bool
-    use_model_instruction_check: bool
     conflict_pairs: list[ConflictPair]
     income_fields: dict[str, str]
     as_of_date: date

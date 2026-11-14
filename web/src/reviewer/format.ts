@@ -9,7 +9,7 @@ export function ageOf(createdAt: string, now: number = Date.now()): string {
 export const words = (s: string | null | undefined) => (s ?? "").replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 export const STATUS_BADGE: Record<string, string> = {
   AWAITING_REVIEW: "warn", AWAITING_SECOND_REVIEW: "warn", NEEDS_RERUN: "warn", AWAITING_DOCUMENTS: "info",
-  RUNNING: "info", FINAL: "ok", FAILED: "bad",
+  RUNNING: "info", FINAL: "ok", FAILED: "bad", AGENT_STOPPED: "bad",
 };
 export const reviewerName = {
   get: (): string => { try { return sessionStorage.getItem("reviewer") ?? ""; } catch { return ""; } },

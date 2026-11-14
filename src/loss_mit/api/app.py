@@ -16,18 +16,23 @@ from .schemas import ActionIn, CaseDetailOut, DocumentIn, ErrorResponse, ResumeI
 
 
 def default_service():
-    """Real service over the configured files. Models are attached only when their env vars are set."""
+    """Real service over the configured files. The agents are the only way cases are processed (spec 006), so a model and its
+    endpoint are required. The tool server connection is made on first use: if it is down, a case stops with TOOLS_UNAVAILABLE."""
     from loss_mit.audit.log import AuditLog
     from loss_mit.graph import llm, settings as S
+    from loss_mit.graph.agents.mcp_client import McpToolClient
     from loss_mit.graph.env import Env
     from loss_mit.graph.service import CaseWorkflowService
     from loss_mit.workflow.store import WorkflowStore
     cfg = S.load_settings().env
-    model = llm.get_model("main") if os.environ.get(cfg["model"]) and os.environ.get(cfg["ollama_url"]) else None
-    checker = (llm.get_model("checker") if os.environ.get(cfg["checker_model"]) and os.environ.get(cfg["ollama_url"])
-               else None)
-    env = Env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()), model=model,
-              checker_model=checker)
+    for var in (cfg["model"], cfg["ollama_url"]):
+        if not os.environ.get(var):
+            raise S.SettingsError(f"environment variable {var} is not set: agents are required (see .env.example)")
+    model = llm.get_model("main")
+    checker = llm.get_model("checker") if os.environ.get(cfg["checker_model"]) else None
+    tools = McpToolClient(os.environ.get("LOSS_MIT_MCP_URL") or "http://127.0.0.1:8765/mcp",
+                          float(os.environ.get("LOSS_MIT_MCP_TIMEOUT_S") or 10))
+    env = Env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()), model=model, checker_model=checker, tools=tools)
     return CaseWorkflowService(env, str(S.checkpoint_db_path()))
 
 

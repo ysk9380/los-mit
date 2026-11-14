@@ -419,6 +419,16 @@
             ],
             "title": "Step"
           },
+          "stopped": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoppedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "thread_id": {
             "title": "Thread Id",
             "type": "string"
@@ -538,6 +548,17 @@
               }
             ],
             "title": "Step"
+          },
+          "stop_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Reason"
           },
           "updated_at": {
             "title": "Updated At",
@@ -1578,6 +1599,42 @@
           "thread_id"
         ],
         "title": "StatusOut",
+        "type": "object"
+      },
+      "StoppedOut": {
+        "additionalProperties": true,
+        "description": "An agent could not finish and the case is waiting for a re-run (spec 006). Enumerated values only.",
+        "properties": {
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent",
+          "reason",
+          "step"
+        ],
+        "title": "StoppedOut",
         "type": "object"
       },
       "SubmitIn": {

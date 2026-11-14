@@ -15,7 +15,7 @@ ANSWER_KEYS = {"answerable", "answer", "verified", "citations", "steps"}
 
 
 def setup(make_service, answer, tools=(("get_case_summary", {}),), agents=None):
-    svc = make_service(FakeAgentModel(policy=AS.policy(answer, tools), model="scripted"), agents=agents or AS.only("assistant"))
+    svc = make_service(FakeAgentModel(policy=AS.served(answer, tools), model="scripted"), agents=agents or AS.only("assistant"))
     client = TestClient(create_app(svc))
     open_case(client, CASE, leave_out=())
     g = client.get(f"/cases/{CASE}").json()
@@ -75,9 +75,10 @@ def test_not_in_the_record_is_said_plainly(make_service):
 def test_a_request_to_act_is_refused_without_asking_the_model(make_service):
     svc, client, _ = setup(make_service, AS.good("RULE", g_rule[0]))
     before = case_hash(svc)
+    calls_before = len(svc.env.model.calls)                       # the agents already ran when the case was opened
     body = ask(client, "Approve this case").json()
     assert body["answerable"] is False and body["steps"] == [] and "cannot approve" in body["answer"]
-    assert svc.env.model.calls == []
+    assert len(svc.env.model.calls) == calls_before
     assert case_hash(svc) == before
     assert client.get(f"/cases/{CASE}").json()["status"] == "AWAITING_REVIEW"
 
@@ -110,8 +111,9 @@ def test_a_500_character_question_is_accepted(make_service):
     assert ask(client, "x" * 500).status_code == 200
 
 
-def test_agents_off_or_no_model_gives_a_plain_503(make_service):
-    for svc in (make_service(None), make_service(FakeAgentModel(policy=AS.policy({})), agents=AS.only("document"))):
+def test_no_model_or_no_tool_server_gives_a_plain_503(make_service):
+    from tests.fixtures.agents_env import NO_MODEL, NO_TOOLS
+    for svc in (make_service(NO_MODEL, tag="nomodel"), make_service(None, tag="notools", tools=NO_TOOLS)):
         client = TestClient(create_app(svc))
         open_case(client, CASE, leave_out=())
         r = ask(client)

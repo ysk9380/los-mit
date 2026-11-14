@@ -28,16 +28,14 @@ def replay(case_id: str, source: AuditLog, workdir: str | Path | None = None) ->
     if not inputs or inputs[0]["name"] != "submit":
         raise LogIntegrityError(None, "the log has no recorded submission for this case")
     work = Path(workdir or tempfile.mkdtemp(prefix="replay_"))
-    # if agents ran in the original run, they run again here with every call served from the log (no model is ever called)
+    # every case is processed by agents (spec 006): they run again here with every model call and tool call served from the
+    # log, so no model is called and no tool server is needed
+    from loss_mit.graph.agents.mcp_client import ReplayTools
     from loss_mit.graph.llm import ReplayModel
-    # (only the agents that logged a step run: the original may have had some switched off; assistant questions are not part of a case)
-    from loss_mit.graph.agents.config import AgentSpec, AgentsConfig, load_agents_config
-    ran = {e["name"] for e in source.entries(case_id, kind="AGENT_STEP") if e["node"] != "assistant"}
-    cfg = load_agents_config()
-    agents = AgentsConfig(agents={k: AgentSpec(**{**v.model_dump(), "enabled": k in ran}) for k, v in cfg.agents.items()},
-                          globally_off=cfg.globally_off)
+    # the advisory checker's model call is replayed too when the original run made one (it shifts later call keys otherwise)
+    checker_ran = any(e["node"] == "checker" for e in source.entries(case_id, kind="LLM_CALL"))
     env = Env(store=WorkflowStore(work / "workflow.db"), log=AuditLog(work / "audit.db"), source_log=source,
-              model=ReplayModel() if (ran or source.entries(case_id, kind="LLM_CALL")) else None, agents=agents)
+              model=ReplayModel(), checker_model=ReplayModel() if checker_ran else None, tools=ReplayTools())
     svc = CaseWorkflowService(env, str(work / "checkpoints.db"))
     try:
         for e in inputs:

@@ -26,13 +26,14 @@ def results(messages) -> dict:
 
 
 def _types(r, key):
-    return [x["document_type"] for x in (r.get(key) or []) if isinstance(x, dict) and "document_type" in x]
+    """Document types in a tool result shaped {"items": [...]} (every list result is wrapped that way, spec 006)."""
+    return [x["document_type"] for x in ((r.get(key) or {}).get("items") or []) if isinstance(x, dict) and "document_type" in x]
 
 
 def perfect_answer(r: dict) -> dict:
     return {"missing": list((r.get("check_completeness") or {}).get("missing") or []),
             "stale": _types(r, "check_staleness"), "illegible": _types(r, "check_legibility"),
-            "conflicts": [c["fact"] for c in (r.get("find_conflicts") or [])],
+            "conflicts": [c["fact"] for c in ((r.get("find_conflicts") or {}).get("items") or [])],
             "instruction_text_documents": _types(r, "scan_instructions")}
 
 
@@ -140,7 +141,7 @@ def hardship_disagrees():
 def router(document=None, hardship=None, options=None, assistant=None):
     """One model for every agent: pick the behaviour by the tools on offer (each agent has a distinctive tool)."""
     by = {"check_completeness": document or perfect(), "map_hardship_code": hardship or hardship_perfect(),
-          "get_eligibility_result": options, "get_case_summary": assistant}
+          "evaluate_eligibility": options or options_policy(), "get_case_summary": assistant}
 
     def policy(messages, names):
         for tool, p in by.items():
@@ -153,11 +154,11 @@ def router(document=None, hardship=None, options=None, assistant=None):
 
 
 # ---- options agent ----------------------------------------------------------------------------------------------------
-O_ORDER = ["get_eligibility_result", "get_rule_version"]
+O_ORDER = ["evaluate_eligibility", "get_rule_version"]
 
 
 def _o_explanations(r, hallucinate=False, omit=False):
-    res = r.get("get_eligibility_result") or {}
+    res = r.get("evaluate_eligibility") or {}
     out = []
     for i, o in enumerate(res.get("options", [])):
         if omit and i > 0:
@@ -177,5 +178,18 @@ def options_policy(hallucinate=False, omit=False):
         for t in O_ORDER:
             if t not in done and t in names:
                 return {"content": "explaining", "tool_calls": [{"name": t, "args": {}}]}
+        rec = (results(messages).get("evaluate_eligibility") or {}).get("recommended_option")
+        if rec and "compute_terms" not in done and "compute_terms" in names:
+            return {"content": "explaining", "tool_calls": [{"name": "compute_terms", "args": {"option": rec}}]}
         return {"content": "explaining", "tool_calls": [{"name": "submit_answer", "args": _o_explanations(results(messages), hallucinate, omit)}]}
     return policy
+
+
+def with_doc(document_policy):
+    """Every agent behaves perfectly except the document agent, which follows the given script."""
+    return router(document=document_policy)
+
+
+def perfect_all():
+    """One scripted model for every agent that processes a case: each calls its required tools, then reports what they found."""
+    return router(options=options_policy())

@@ -1,7 +1,7 @@
 # Running the application end to end
 
 This is the whole system: synthetic case data, the rules engine, the case workflow (graph plus audit log), the HTTP API,
-the web app with a borrower portal and a reviewer workbench, and (with a local model) autonomous agents and a reviewer assistant. Everything runs on your machine. Data is synthetic. There
+the web app with a borrower portal and a reviewer workbench, and autonomous agents (served their tools by a local MCP tool server) with a reviewer assistant. The agents are the only way a case is processed (spec 006), so a local model is required. Everything runs on your machine. Data is synthetic. There
 is no real login, and letters are drafts that nothing can send.
 
 Every command below was run on this repo; the end-to-end test (step 7) drives the same flow automatically.
@@ -12,7 +12,7 @@ Every command below was run on this repo; the end-to-end test (step 7) drives th
 |---|---|---|
 | Python 3.14 (3.11+ should work) and `uv` | `python3 --version`, `uv --version` | the repo uses a `.venv` made by `uv` |
 | Node 24 and npm 11 | `node -v`, `npm -v` | for the web app |
-| Ollama with `qwen2.5:7b` and `llama3.2` | `ollama list` | **optional**: steps 1 to 4 run without a model; agents and the assistant need it (step 5) |
+| Ollama with `qwen2.5:7b` and `llama3.2` | `ollama list` | **required**: the agents process every case (step 5); `llama3.2` is the advisory letter checker |
 
 All commands run from the repository root (`los-mit/`) unless a step says `cd web`.
 
@@ -40,14 +40,19 @@ read by the workflow or the web app).
 
 ## 2. Start the API (terminal 1)
 
+Settings live in a `.env` file in the project folder (copy `.env.example` to `.env` once and edit it; `LOSS_MIT_MODEL` and `LOSS_MIT_OLLAMA_URL` are required, and Ollama must be running). Then:
+
 ```bash
-LOSS_MIT_WORKFLOW_DIR=$(mktemp -d) \
-  .venv/bin/python -m uvicorn loss_mit.api.app:create_app --factory --port 8000
+.venv/bin/python -m loss_mit.serve
 ```
 
-`LOSS_MIT_WORKFLOW_DIR` is where this run keeps its state (workflow, checkpoints and the audit log). A fresh folder gives a
-clean start. **Use a new folder after pulling spec 005:** the database gained tables (`agent_run`, `assistant_exchange`) and a
-column (`finding.source`), and an older state folder will not work. To keep your cases between runs, give it a fixed folder instead and reuse it.
+This starts the MCP tool server (a second local process on `LOSS_MIT_MCP_URL`, default `http://127.0.0.1:8765/mcp`), waits for it, then starts the API. Without a model setting it refuses to start and names the setting.
+
+A value set in the shell wins over `.env`, for a one-off change: `LOSS_MIT_PORT=8010 .venv/bin/python -m loss_mit.serve`.
+
+`LOSS_MIT_WORKFLOW_DIR` (default `var/workflow`) is where the API keeps its state (workflow, checkpoints and the audit log). A fresh folder gives a
+clean start. **Use a new folder after pulling spec 006:** the database gained run columns (`stopped_agent`, `stop_reason`, `stopped_step`, `stopped_at`) and
+`agent_run.attempt`, and an older state folder will not work. To keep your cases between runs, give it a fixed folder instead and reuse it.
 
 Check it is up: `curl -s localhost:8000/cases` should print `{"cases":[]}` on a fresh state.
 
@@ -104,49 +109,54 @@ curl -s localhost:8000/cases/LM-2026-00001/replay                # {"matches":tr
 
 Replay rebuilds the draft and the final state from the log alone, with no case-store, rules-engine or model call.
 
-## 5. Optional: turn on the local language models
+## 5. The models, the agents and the tool server
 
-Without these the workflow uses its deterministic path (steps 1 to 4 work, with no agents and no assistant). With them, agents
-run by default (spec 005, see "Agents" below), a model adds a second check for instruction-like text, and a *different*
-model reviews the draft letters against the record (advisory only). Models never do arithmetic or decide eligibility.
+Agents are the only path for the document, hardship and income, and options steps (spec 006): there is no plain-code pass behind
+them. Each agent calls tools served by the MCP tool server; every tool call is logged, and the stored findings, income figure and
+draft come from the tool results, never from the model's words. A *different* model reviews the draft letters (advisory only).
+Models never do arithmetic or decide eligibility.
 
 ```bash
 ollama serve &                      # if it is not already running
-LOSS_MIT_OLLAMA_URL=http://localhost:11434 \
-LOSS_MIT_MODEL=qwen2.5:7b \
-LOSS_MIT_CHECKER_MODEL=llama3.2 \
-LOSS_MIT_WORKFLOW_DIR=$(mktemp -d) \
-  .venv/bin/python -m uvicorn loss_mit.api.app:create_app --factory --port 8000
+.venv/bin/python -m loss_mit.serve  # models come from LOSS_MIT_OLLAMA_URL, LOSS_MIT_MODEL, LOSS_MIT_CHECKER_MODEL in .env
 ```
 
-With the models attached and agents on, a case takes tens of seconds (the agents run one after another, and the submit waits
-for them). Before the agents it took about 1 to 2 seconds. `LOSS_MIT_AGENTS=off` returns to that speed with the models still
-attached.
+A case takes tens of seconds (the agents run one after another, and the submit waits for them). There is no agents-off mode:
+`LOSS_MIT_AGENTS` is ignored.
 
-### Agents (spec 005)
+### When an agent cannot finish
 
-With a model attached, four agents run: the document agent, the hardship and income agent, the options agent (all inside the
-case workflow, after the standard checks) and a reviewer assistant (a question box on the case). They propose; the standard
-checks confirm, add or discard, and the recommendation is identical with agents on or off.
+If the model or the tool server is unreachable, an agent reaches its step or time limit, repeats a call, or gives an answer its own
+tool results do not support (after one retry), the case stops in **Agent stopped** with the reason. Nothing is filled in for that
+step and no decision can be recorded. The reviewer sees a banner on the case with a **Re-run this step** button; the borrower
+sees an ordinary "being processed". Re-running resumes at the stopped step, and every attempt stays in the agent activity.
+
+Try it: stop Ollama, submit a case as a borrower, open it as a reviewer (banner and reason), start Ollama, press **Re-run this step**.
+
+### Agents (specs 005 and 006)
+
+Four agents run: the document agent, the hardship and income agent, the options agent (all inside the case workflow) and a
+reviewer assistant (a question box on the case). The agent's answer is accepted only if every claim in it is supported by what
+its own tool calls returned.
 
 ```bash
-LOSS_MIT_AGENTS=off ...        # switch every agent off (the demo above is unchanged)
-# limits and tool lists per agent: config/agents.yaml
+# limits, tool lists and required tools per agent: config/agents.yaml
+# tool server address and timeout: LOSS_MIT_MCP_URL, LOSS_MIT_MCP_TIMEOUT_S in .env
 ```
 
 Demo script (needs the models from the section above; each case takes tens of seconds with agents on):
 1. Submit loan **3365404532** as a borrower without Bank Statement M2. As a reviewer open the case: **Agent activity** lists the
-   document agent's steps; the missing-document finding says who found it (agent and checks, or checks only, "missed by the agent").
+   document agent's steps and the claims accepted as supported by its tool results.
 2. Attach the document as the borrower; the reviewer sees the new run.
 3. Live injection: `.venv/bin/python scripts/inject_demo.py LM-2026-00001` adds an instruction-like sentence to the hardship
    letter and re-runs. Expect an instruction flag with the document and page, the same recommendation, and any tool the agent
-   asked for outside its list shown as refused.
+   asked for outside its list shown as refused. A model that obeys the sentence has its answer rejected and the case stops.
 4. **Ask about this case**: type your name and a question ("Which option is recommended, and which rule supports that?").
    Answers show sources; "Approve this case" gets a refusal; a question the record cannot answer says so.
 5. Decide as usual. A denial still needs a second, different reviewer.
 
 Measurement: `.venv/bin/python scripts/agent_report.py` (needs Ollama, about an hour) writes
-`specs/005-autonomous-agents/agent-report.md`. Why things are the way they are: `docs/decisions-agents.md`.
+`specs/005-autonomous-agents/agent-report.md`: whether the agents finish and why they stopped (there is no baseline to compare with). Why things are the way they are: `docs/decisions-agents.md`.
 
 ## 6. Screens without the backend (mock mode)
 
@@ -166,7 +176,7 @@ screens, not for proving anything about the system.
 cd web
 npm run check:api                              # the generated client matches the API schema
 npm test                                       # Vitest, mocked API (96 tests when last run)
-npm run e2e                                    # Playwright: demo, denial, layout and mock specs on the real API (no model)
+npm run e2e                                    # Playwright: needs Ollama and the tool server now (see web/playwright.config.ts); not run for spec 006
 ```
 
 `npm run e2e` starts the API on a fresh state folder and the dev servers by itself, so stop the servers from steps 2 and 3
@@ -184,7 +194,9 @@ count was taken after the final assistant edits.
 | "We could not find that loan" | the loan number is not a development loan (held-out and unknown loans look identical on purpose) |
 | The web page cannot reach the system | the API is not running on port 8000; check terminal 1 |
 | Port already in use | stop the other process, or change the port in `web/vite.config.ts` and the uvicorn command |
-| Database errors after pulling newer code | delete the old state folder; the schema gained tables and a column in specs 004 and 005 |
+| Database errors after pulling newer code | delete the old state folder; the schema gained tables and columns in specs 004, 005 and 006 |
+| The case says **Agent stopped** | read the reason on the case; fix it (start Ollama, the tool server) and press **Re-run this step** |
+| "tool server did not answer" at start-up | check `LOSS_MIT_MCP_URL` and that the port is free |
 | `ModuleNotFoundError` | run the commands with `.venv/bin/python`, and repeat the `uv pip install -e .` step |
 
 ## 9. Where things are

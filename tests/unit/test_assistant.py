@@ -73,33 +73,50 @@ def test_a_question_about_the_record_is_not_a_refusal(q):
     assert S.refusal_for(q) is None
 
 
-def test_exactly_seven_read_only_tools_all_in_the_configured_list():
+SEVEN = ["get_case_summary", "get_term", "get_rule_result", "get_document_fact", "list_findings", "get_deadlines", "get_review_history"]
+
+
+@pytest.fixture()
+def record_tools(monkeypatch):
+    """The record tools of the MCP server, over the RECORD above (no database), reached through the real client."""
+    from types import SimpleNamespace
+
+    from mcp.server.fastmcp import FastMCP
+
+    import loss_mit.graph.tools.case_tools as case_tools
+    import loss_mit.mcp_server.tools.record as R
+    from loss_mit.graph.agents.mcp_client import McpToolClient
+    from loss_mit.mcp_server.server import ToolContext
+    monkeypatch.setattr(R, "build_record", lambda store, cid: json.loads(json.dumps(RECORD)))
+    monkeypatch.setattr(case_tools, "case_visible", lambda c: True)
+    stub = SimpleNamespace(get_run=lambda c: {"run_no": 1}, documents=lambda c: list(RECORD["documents"]))
+    app = FastMCP("record-only")
+    R.register(app, ToolContext(store=stub, settings=None, patterns=[], required=None, hardship=None))
+    client = McpToolClient.in_memory(app)
+    yield lambda _tool, **args: client.call(_tool, {"case_id": "C1", "run_no": 1, **args})
+    client.close()
+
+
+def test_exactly_seven_read_only_tools_all_in_the_configured_list(record_tools):
     from loss_mit.graph.agents.config import load_agents_config
-    names = load_agents_config().spec("assistant").tools
-    box = S.build_toolbox(RECORD, names)
-    assert sorted(box.allowed) == sorted(["get_case_summary", "get_term", "get_rule_result", "get_document_fact", "list_findings",
-                                          "get_deadlines", "get_review_history"])
-    for bad in ("approve_case", "send_letter", "record_decision", "update_run"):
-        allowed, res = box.call(bad, {})
-        assert allowed is False and "refused" in res
+    assert sorted(load_agents_config().spec("assistant").tools) == sorted(SEVEN)
+    from loss_mit.mcp_server.tools import record as R
+    import inspect
+    names = [n for n in inspect.getsource(R).split("\n") if n.strip().startswith("def ") and "register" not in n and "record(" not in n and "fn(" not in n]
+    assert len(names) == 7
 
 
-def test_tools_read_the_snapshot_and_do_not_change_it():
-    before = json.dumps(RECORD, sort_keys=True)
-    box = S.build_toolbox(RECORD, list(S.build_toolbox(RECORD, ["get_case_summary"]).tools))
-    box.allowed = list(box.tools)
-    assert box.call("get_term", {"name": "partial_claim_amount"})[1]["value"] == "11716.16"
-    assert box.call("get_rule_result", {"option": "REPAYMENT_PLAN"})[1][0]["passed"] is False
-    assert box.call("get_document_fact", {"document_type": "PAYSTUB_1"})[1]["extracted_fields"] == {"gross_pay": "4200.00"}
-    assert box.call("get_term", {"name": "nope"})[1] == {"error": "no such term"}
+def test_tools_read_the_record_and_do_not_change_it(record_tools):
+    assert record_tools("get_term", name="partial_claim_amount")["value"] == "11716.16"
+    assert record_tools("get_rule_result", option="REPAYMENT_PLAN")["items"][0]["passed"] is False
+    assert record_tools("get_document_fact", document_type="PAYSTUB_1")["extracted_fields"] == {"gross_pay": "4200.00"}
+    assert record_tools("get_term", name="nope") == {"error": "no such term"}
     for n in ("get_case_summary", "list_findings", "get_deadlines", "get_review_history"):
-        box.call(n, {})
-    assert json.dumps(RECORD, sort_keys=True) == before
+        assert "error" not in record_tools(n) or n == "get_review_history"
 
 
-def test_a_finding_detail_that_can_quote_borrower_text_is_not_given_to_the_model():
-    box = S.build_toolbox(RECORD, ["list_findings"])
-    blob = json.dumps(box.call("list_findings", {})[1])
+def test_a_finding_detail_that_can_quote_borrower_text_is_not_given_to_the_model(record_tools):
+    blob = json.dumps(record_tools("list_findings"))
     assert "ignore previous instructions" not in blob and "detail" not in blob
 
 

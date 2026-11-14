@@ -55,3 +55,29 @@ case). Found when an assistant-only run could not be replayed against a configur
 - The injection patterns were tuned on the synthetic attack set and are a regression set, informed earlier by held-out
   sentences; they are a floor.
 - Latency is synchronous: a case with all agents takes tens of seconds on this machine.
+
+# Decisions: agent-only processing with MCP tools (spec 006)
+
+## The agents are the only path
+The documents, hardship and income, and options steps no longer run a plain-code pass first. The owner chose this; constitution v1.2.0 was amended to allow it (deterministic code stays as the tools behind the agents). **What it costs:** an agent that fails stops the case, and there is no baseline to compare the agents with.
+
+## Results come from the evidence ledger, not from the model's words
+The loop keeps the full result of every tool call. An answer is accepted only if every claim is supported by it (`claims.py`) and the agent called the tools that bear on the answer. Findings, the income figure and the draft are built from the ledger. This is what keeps principles II and III true without a standard path. **Limit:** the check proves support from tool results, not that the agent's prose is good.
+
+## A failed agent stops the case; a re-run resumes it
+Model unreachable, tools unreachable, step, time or repeat limit, invalid answer, or an unsupported answer (after one retry) all end in `AGENT_STOPPED` with a reason. The graph pauses (an interrupt, like waiting for documents) and the re-run action resumes it at the step that stopped. Earlier results are kept and every attempt stays in the history. The case never reaches review with a hole in it.
+
+## The tool server is read-only and separate
+It is a separate local process (streamable HTTP, loopback) that opens the workflow and case databases read-only, so "no tool can approve, send or change anything" is structural. The client adds `case_id` and `run_no` to every call; a model cannot name another case. `python -m loss_mit.serve` starts both processes.
+
+## Untrusted text stays out of the model's view
+Tool results hold raw instruction text, conflicting values and the full engine output under keys that start with an underscore. The client removes them before a result goes to a model, keeps them in the ledger and the audit log, and the node reads them to write the reviewer's flag. **Deviation from the spec's wording:** the raw text does reach the API process inside the tool result; it never reaches the model.
+
+## Results are JSON objects
+A list result is returned as `{"items": [...]}` because the SDK splits a list into several content blocks and drops an empty one.
+
+## Old logs are readable but not replayable
+Replay re-runs the graph against the log; the graph that wrote pre-006 logs no longer exists. The spec asked for both; only reading is kept.
+
+## Tests
+The shared test fixture gives every service a scripted agent model and an in-memory tool server, so most tests run unchanged. Tests that only compared agents with the removed path were deleted; a few were added for the stopped state, the tool boundary and replay without a server. A bug found on the way: the in-process server inherited the caller's audit scope and logged its inner functions; the client now isolates it.

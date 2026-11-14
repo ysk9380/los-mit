@@ -1,66 +1,56 @@
-"""When an agent fails, stops or is off, the case continues on the standard path (spec 005 T035)."""
+"""When an agent cannot finish, the case stops visibly and nothing is filled in for it (spec 006 US2, FR-003 to FR-006).
+There is no standard path to fall back to: the case waits in AGENT_STOPPED with the reason recorded."""
 import json
 
 import pytest
 from fastapi.testclient import TestClient
 
 from loss_mit.api.app import create_app
-from loss_mit.graph.agents.config import AgentSpec, AgentsConfig, load_agents_config
+from loss_mit.graph.agents.config import AgentSpec, load_agents_config
 from loss_mit.graph.llm import FakeAgentModel
 from tests.fixtures import agent_scripts as A
-from tests.integration.test_document_agent_flow import CASE, findings_key, open_case
-
-LOOKS = ("outcome", "recommended_option", "terms", "rule_refs", "citations")
-
-
-def draft_key(g):
-    d = g["draft"]
-    return json.dumps({k: d[k] for k in LOOKS}, sort_keys=True) if d else None
+from tests.fixtures.agents_env import NO_MODEL, NO_TOOLS
+from tests.integration.test_document_agent_flow import CASE, open_case
 
 
 def tight(**changes):
     cfg = load_agents_config()
     spec = cfg.spec("document")
     cfg.agents["document"] = AgentSpec(**{**spec.model_dump(), **changes})
-    for other in ("hardship_income", "options", "assistant"):      # these tests are about the document agent alone
-        cfg.agents[other] = AgentSpec(**{**cfg.spec(other).model_dump(), "enabled": False})
     return cfg
 
 
-@pytest.mark.parametrize("label,policy,agents,outcome", [
-    ("model unavailable", A.unavailable(), None, "FELL_BACK_UNAVAILABLE"),
-    ("invalid answer twice", A.invalid(), None, "FELL_BACK_INVALID"),
-    ("repeating the same call", A.looping(), None, "STOPPED_REPEAT"),
-    ("the step limit", A.alternating(), tight(max_steps=4), "STOPPED_STEPS"),
-    ("the time limit", A.perfect(), tight(time_limit_s=-1), "STOPPED_TIME"),
-])
-def test_each_failure_leaves_the_case_on_the_standard_path_with_the_reason_recorded(make_service, label, policy, agents, outcome, clean_case_id):
-    base_client = TestClient(create_app(make_service(None, tag="base")))
-    open_case(base_client, case=CASE, leave_out=())
-    base = (draft_key(base_client.get(f"/cases/{CASE}").json()), findings_key(base_client.get(f"/cases/{CASE}").json()))
-    client = TestClient(create_app(make_service(FakeAgentModel(policy=policy), tag="agent", agents=agents)))
-    open_case(client, case=CASE, leave_out=())
+def decide(client, **kw):
+    return client.post(f"/cases/{CASE}/decision", json={"reviewer": "Dana", "stage": "FIRST", "decision": "ACCEPT", "reason": "ok", **kw})
+
+
+# label, model, extra make_service arguments, the attempt's outcome, the stop reason
+CASES = [
+    ("model unavailable", FakeAgentModel(policy=A.unavailable()), {}, "FELL_BACK_UNAVAILABLE", "MODEL_UNAVAILABLE"),
+    ("no model configured", NO_MODEL, {}, "FELL_BACK_UNAVAILABLE", "MODEL_UNAVAILABLE"),
+    ("invalid answer twice", FakeAgentModel(policy=A.invalid()), {}, "FELL_BACK_INVALID", "INVALID_ANSWER"),
+    ("repeating the same call", FakeAgentModel(policy=A.looping()), {}, "STOPPED_REPEAT", "REPEAT"),
+    ("the step limit", FakeAgentModel(policy=A.alternating()), {"agents": tight(max_steps=4)}, "STOPPED_STEPS", "STEP_LIMIT"),
+    ("the time limit", FakeAgentModel(policy=A.perfect_all()), {"agents": tight(time_limit_s=-1)}, "STOPPED_TIME", "TIME_LIMIT"),
+    ("unsupported claim", FakeAgentModel(policy=A.with_doc(A.forgetful())), {}, "STOPPED_UNSUPPORTED", "UNSUPPORTED_CLAIM"),
+    ("tools unavailable", FakeAgentModel(policy=A.perfect_all()), {"tools": NO_TOOLS}, "TOOLS_UNAVAILABLE", "TOOLS_UNAVAILABLE"),
+]
+
+
+@pytest.mark.parametrize("label,model,extra,outcome,reason", CASES, ids=[c[0] for c in CASES])
+def test_each_failure_stops_the_case_with_the_reason_and_fills_nothing_in(make_service, label, model, extra, outcome, reason):
+    svc = make_service(model, tag="agent", **extra)
+    client = TestClient(create_app(svc))
+    view = open_case(client)                                           # a case with one document missing
     g = client.get(f"/cases/{CASE}").json()
-    assert g["status"] == "AWAITING_REVIEW", label                       # not delayed, not blocked
-    assert g["agent_runs"][0]["outcome"] == outcome, label
-    assert (draft_key(g), findings_key(g)) == base, label                 # identical to the case with no agent at all
-    assert g["agent_runs"][0]["reconciliation"] == {"confirmed": [], "added": [], "discarded": []}
-
-
-def test_a_missing_document_case_still_pauses_with_the_right_request_when_the_agent_fails(make_service):
-    client = TestClient(create_app(make_service(FakeAgentModel(policy=A.unavailable()))))
-    view = open_case(client)
-    assert view["status"] == "NEEDS_MORE" and view["requests"][0]["document_type"] == "BANK_STATEMENT_M2"
-
-
-def test_agents_off_equals_the_case_before_this_feature(make_service, clean_case_id):
-    off = TestClient(create_app(make_service(None, tag="off")))
-    open_case(off, leave_out=())
-    on = TestClient(create_app(make_service(FakeAgentModel(policy=A.perfect()), tag="on")))
-    open_case(on, leave_out=())
-    a, b = off.get(f"/cases/{CASE}").json(), on.get(f"/cases/{CASE}").json()
-    assert draft_key(a) == draft_key(b) and findings_key(a) == findings_key(b)
-    assert a["agent_runs"] == [] and len([r for r in b["agent_runs"] if r["agent"] == "DOCUMENT"]) == 1
+    assert g["status"] == "AGENT_STOPPED", label
+    assert g["stopped"]["agent"] == "DOCUMENT" and g["stopped"]["reason"] == reason and g["stopped"]["step"] == "documents", label
+    assert g["findings"] == [] and g["draft"] is None and g["assessment"] is None, label      # nothing was filled in for the agent
+    assert g["agent_runs"][-1]["outcome"] == outcome and g["agent_runs"][-1]["reconciliation"]["accepted"] == [], label
+    assert decide(client).status_code == 409 and decide(client).json()["error"]["code"] == "WRONG_STATE"   # no decision is possible
+    assert view["status"] == "RECEIVED" and not any(w in json.dumps(view).lower() for w in ("agent", "model", "tool"))   # the borrower sees "being processed"
+    entry = [e for e in svc.log.entries(CASE, kind="AGENT_STOP") if (e["output"] or {}).get("case_stopped")]
+    assert entry and entry[-1]["output"]["reason"] == reason
 
 
 def test_a_stopped_time_run_is_bounded_by_the_configured_limit(make_service):
@@ -78,4 +68,5 @@ def test_a_stopped_time_run_is_bounded_by_the_configured_limit(make_service):
     t0 = time.monotonic()
     open_case(client, leave_out=())
     assert time.monotonic() - t0 < 5.0
-    assert client.get(f"/cases/{CASE}").json()["agent_runs"][0]["outcome"] == "STOPPED_TIME" and len(slow_calls) <= 3
+    g = client.get(f"/cases/{CASE}").json()
+    assert g["status"] == "AGENT_STOPPED" and g["stopped"]["reason"] == "TIME_LIMIT" and len(slow_calls) <= 3

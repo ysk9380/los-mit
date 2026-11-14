@@ -51,10 +51,10 @@ def wf(built_env, tmp_path, monkeypatch):
     monkeypatch.setenv("LOSS_MIT_WORKFLOW_DIR", str(tmp_path / "wf"))
     from loss_mit.audit.log import AuditLog
     from loss_mit.graph import settings as S
-    from loss_mit.graph.env import Env
+    from tests.fixtures.agents_env import make_env
     from loss_mit.graph.service import CaseWorkflowService
     from loss_mit.workflow.store import WorkflowStore
-    env = Env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()))
+    env = make_env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()))
     svc = CaseWorkflowService(env, str(S.checkpoint_db_path()))
     yield svc
     svc.close()
@@ -78,7 +78,7 @@ def _find_case(built, tmp_path_factory, want_outcome=None, want_flag_kind=None, 
 
     from loss_mit.audit.log import AuditLog
     from loss_mit.graph import settings as S
-    from loss_mit.graph.env import Env
+    from tests.fixtures.agents_env import make_env
     from loss_mit.graph.service import CaseWorkflowService
     from loss_mit.workflow.store import WorkflowStore
 
@@ -87,7 +87,7 @@ def _find_case(built, tmp_path_factory, want_outcome=None, want_flag_kind=None, 
     os.environ.update(LOSS_MIT_BUILT_DIR=str(out), LOSS_MIT_EVALUATION_MODE="off",
                       LOSS_MIT_WORKFLOW_DIR=str(tmp_path_factory.mktemp("scan")))
     try:
-        env = Env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()))
+        env = make_env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()))
         svc = CaseWorkflowService(env, str(S.checkpoint_db_path()))
         ids = [r["case_id"] for r in csv.DictReader(open(ROOT / "data" / "source" / "cases.csv"))
                if r["dataset_split"] == "DEVELOPMENT"][:limit]
@@ -139,10 +139,10 @@ def wf_model(built_env, tmp_path, monkeypatch):
     monkeypatch.setenv("LOSS_MIT_WORKFLOW_DIR", str(tmp_path / "wf"))
     from loss_mit.audit.log import AuditLog
     from loss_mit.graph import settings as S
-    from loss_mit.graph.env import Env
+    from tests.fixtures.agents_env import make_env
     from loss_mit.graph.service import CaseWorkflowService
     from loss_mit.workflow.store import WorkflowStore
-    env = Env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()),
+    env = make_env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()),
               model=llm.get_model("main"), checker_model=llm.get_model("checker"))
     svc = CaseWorkflowService(env, str(S.checkpoint_db_path()))
     yield svc
@@ -161,7 +161,7 @@ def protected_case_id(built, tmp_path_factory):
     import os
     from loss_mit.audit.log import AuditLog
     from loss_mit.graph import settings as S
-    from loss_mit.graph.env import Env
+    from tests.fixtures.agents_env import make_env
     from loss_mit.graph.service import CaseWorkflowService
     from loss_mit.workflow.store import WorkflowStore
     out, _ = built
@@ -169,7 +169,7 @@ def protected_case_id(built, tmp_path_factory):
     os.environ.update(LOSS_MIT_BUILT_DIR=str(out), LOSS_MIT_EVALUATION_MODE="off",
                       LOSS_MIT_WORKFLOW_DIR=str(tmp_path_factory.mktemp("scanp")))
     try:
-        svc = CaseWorkflowService(Env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path())),
+        svc = CaseWorkflowService(make_env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path())),
                                   str(S.checkpoint_db_path()))
         import csv
         for r in csv.DictReader(open(ROOT / "data" / "source" / "compliance_clock.csv")):
@@ -208,7 +208,7 @@ def _find_where(built, tmp_path_factory, predicate, label, count=1, exclude=()):
 
     from loss_mit.audit.log import AuditLog
     from loss_mit.graph import settings as S
-    from loss_mit.graph.env import Env
+    from tests.fixtures.agents_env import make_env
     from loss_mit.graph.service import CaseWorkflowService
     from loss_mit.workflow.store import WorkflowStore
 
@@ -218,7 +218,7 @@ def _find_where(built, tmp_path_factory, predicate, label, count=1, exclude=()):
                       LOSS_MIT_WORKFLOW_DIR=str(tmp_path_factory.mktemp("scanw")))
     svc = None
     try:
-        svc = CaseWorkflowService(Env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path())),
+        svc = CaseWorkflowService(make_env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path())),
                                   str(S.checkpoint_db_path()))
         found = []
         for r in csv.DictReader(open(ROOT / "data" / "source" / "cases.csv")):
@@ -254,15 +254,15 @@ def make_service(built_env, tmp_path, monkeypatch):
     """Build workflow services (each over its own state folder) with a chosen agent model attached."""
     from loss_mit.audit.log import AuditLog
     from loss_mit.graph import settings as S
-    from loss_mit.graph.env import Env
+    from tests.fixtures.agents_env import make_env
     from loss_mit.graph.service import CaseWorkflowService
     from loss_mit.workflow.store import WorkflowStore
     made = []
 
-    def make(model=None, checker_model=None, tag=None, agents=None):
+    def make(model=None, checker_model=None, tag=None, agents=None, **env_kw):
         monkeypatch.setenv("LOSS_MIT_WORKFLOW_DIR", str(tmp_path / (tag or f"svc{len(made)}")))
         extra = {"agents": agents} if agents is not None else {}
-        env = Env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()), model=model, checker_model=checker_model, **extra)
+        env = make_env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()), model=model, checker_model=checker_model, **extra, **env_kw)
         svc = CaseWorkflowService(env, str(S.checkpoint_db_path()))
         made.append(svc)
         return svc

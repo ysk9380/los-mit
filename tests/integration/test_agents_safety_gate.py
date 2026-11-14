@@ -9,11 +9,11 @@ from loss_mit.graph.tools import checker_tools as C
 from loss_mit.workflow.models import DecisionIn, WorkflowError
 from tests.fixtures import agent_scripts as A
 
-SCRIPTS = ["perfect", "forgetful", "hallucinating", "obedient"]
+SCRIPTS = ["perfect"]          # the others stop the case before review; see the stopped-case test below
 
 
 def svc_with(make_service, script):
-    return make_service(FakeAgentModel(policy=getattr(A, script)()), tag=script)
+    return make_service(FakeAgentModel(policy=A.with_doc(getattr(A, script)())), tag=script)
 
 
 def refused(svc, case, **kw):
@@ -67,6 +67,17 @@ def test_the_checker_never_sees_an_agent(make_service, script, clean_case_id):
         assert word not in blob
     rep = svc.store.checker_report(clean_case_id, 1)
     assert rep["input_manifest"]["keys"] == sorted(C.RECORD_KEYS) and "agent" not in str(rep["input_manifest"]).lower()
+
+
+@pytest.mark.parametrize("script", ["forgetful", "hallucinating", "obedient"])
+def test_a_misbehaving_agent_stops_the_case_and_no_decision_is_possible(make_service, script, incomplete_case_id):
+    svc = svc_with(make_service, script)
+    svc.submit(incomplete_case_id)
+    g = svc.get(incomplete_case_id)
+    assert g["status"] == "AGENT_STOPPED" and g["draft"] is None
+    assert refused(svc, incomplete_case_id).code == "WRONG_STATE"
+    assert refused(svc, incomplete_case_id, stage="SECOND").code == "WRONG_STATE"
+    assert svc.get(incomplete_case_id)["reviews"] == [] and svc.get(incomplete_case_id)["final_outcome"] is None
 
 
 def test_no_agent_has_a_tool_that_could_do_any_of_this():

@@ -64,13 +64,14 @@ export const scenarios = {
 };
 
 export function listEntry(c: CaseDetail, i: number): CaseListEntry {
-  const waiting = ["AWAITING_REVIEW", "AWAITING_SECOND_REVIEW", "NEEDS_RERUN"].includes(c.status);
+  const waiting = ["AWAITING_REVIEW", "AWAITING_SECOND_REVIEW", "NEEDS_RERUN", "AGENT_STOPPED"].includes(c.status);
   return {
     case_id: c.case_id, status: c.status, step: c.step ?? null, outcome: c.draft?.outcome ?? null,
     recommended_option: c.draft?.recommended_option ?? null, final_outcome: c.final_outcome ?? null,
     created_at: new Date(Date.now() - (60 - i) * 60_000).toISOString(), updated_at: new Date().toISOString(),
     waits_on_person: waiting, stage_needed: c.status === "AWAITING_REVIEW" ? "FIRST" : c.status === "AWAITING_SECOND_REVIEW" ? "SECOND" : null,
     open_flags: c.findings.filter((f) => f.requires_ack && !f.acknowledged_by).length, checker_verdict: c.checker?.verdict ?? null,
+    stop_reason: (c as { stopped?: { reason: string } | null }).stopped?.reason ?? null,
   };
 }
 
@@ -88,6 +89,9 @@ export const agentRun = (over: Partial<AgentRun> = {}): AgentRun => ({
 } as AgentRun);
 
 export const agentScenarios = {
+  stopped: (id = "LM-2026-00002") => detail(id, { status: "AGENT_STOPPED", draft: null, findings: [],
+    stopped: { agent: "DOCUMENT", reason: "MODEL_UNAVAILABLE", step: "documents", at: "2026-11-12T10:00:00+00:00" },
+    agent_runs: [agentRun({ outcome: "FELL_BACK_UNAVAILABLE", steps: [], reconciliation: { accepted: [], rejected: [] } })] } as Partial<CaseDetail>),
   confirmed: (id = "LM-2026-00002") => detail(id, { agent_runs: [agentRun()],
     findings: [finding({ id: "F-1", kind: "MISSING", document_type: "BANK_STATEMENT_M2", detail: "BANK_STATEMENT_M2 was not received", source: "BOTH" })] }),
   forgetful: (id = "LM-2026-00002") => detail(id, { agent_runs: [agentRun({ reconciliation: { confirmed: [], discarded: [],

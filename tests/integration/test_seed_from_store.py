@@ -7,7 +7,7 @@ import pytest
 from loss_mit.audit.log import AuditLog
 from loss_mit.audit.replay import replay
 from loss_mit.graph import settings as S
-from loss_mit.graph.env import Env
+from tests.fixtures.agents_env import make_env
 from loss_mit.graph.prepared_documents import upload_body
 from loss_mit.graph.service import CaseWorkflowService
 from loss_mit.graph.tools.case_tools import get_case_snapshot_tool
@@ -49,7 +49,7 @@ def test_all_prepared_documents_attached_gives_the_same_draft_as_the_seeded_run(
     unseeded = wf.get(clean_case_id)
     assert unseeded["status"] == "AWAITING_REVIEW"
     monkeypatch.setenv("LOSS_MIT_WORKFLOW_DIR", str(tmp_path / "seeded"))
-    env = Env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()))
+    env = make_env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()))
     other = CaseWorkflowService(env, str(S.checkpoint_db_path()))
     other.submit(clean_case_id)
     try:

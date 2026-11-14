@@ -1,4 +1,4 @@
-"""The bounded, allow-listed agent loop (spec 005 T005), tested with a scripted model: no Ollama, no real model."""
+"""The bounded, allow-listed agent loop (specs 005 and 006), tested with a scripted model: no Ollama, no real model."""
 import itertools
 
 import pytest
@@ -7,8 +7,9 @@ from pydantic import BaseModel
 from loss_mit.audit.log import AuditLog
 from loss_mit.audit.wrap import node_scope
 from loss_mit.graph.agents.loop import Limits, run_agent
-from loss_mit.graph.agents.registry import Tool, Toolbox
+from loss_mit.graph.agents.registry import Toolbox
 from loss_mit.graph.llm import FakeAgentModel
+from tests.fixtures.fake_tools import FakeToolClient, Tool
 
 
 class Answer(BaseModel):
@@ -22,7 +23,7 @@ def tools():
 
 
 def box(allowed=("echo", "lookup")):
-    return Toolbox(list(allowed), tools())
+    return Toolbox(list(allowed), FakeToolClient(tools()), "C1", 1)
 
 
 def call(name, **args):
@@ -113,7 +114,7 @@ def test_an_extra_key_in_the_answer_is_invalid():
 
 
 def test_the_case_specific_check_can_reject_an_answer():
-    def check(a):
+    def check(a, ledger):
         if "zzz" in a.found:
             raise ValueError("unknown document type")
     m = FakeAgentModel(turns=[turn(SUBMIT(found=["zzz"])), turn(SUBMIT(found=["zzz"]))])
@@ -121,7 +122,7 @@ def test_the_case_specific_check_can_reject_an_answer():
     assert r.outcome == "FELL_BACK_INVALID"
 
 
-def test_a_model_that_raises_means_the_standard_path_takes_over():
+def test_a_model_that_raises_ends_the_run_as_unavailable():
     def policy(messages, names):
         raise ConnectionError("ollama is down")
     r = run(FakeAgentModel(policy=policy))
@@ -147,3 +148,43 @@ def test_agent_steps_are_logged(log):
     run(FakeAgentModel(turns=[turn(call("lookup")), turn(SUBMIT(found=[]))]), log=log)
     kinds = [e["kind"] for e in log.entries("C1")]
     assert kinds.count("AGENT_STEP") >= 2 and "LLM_CALL" in kinds and "TOOL_CALL" in kinds
+
+
+def test_the_ledger_keeps_every_tool_result_in_full_and_the_model_sees_none_of_the_underscore_keys():
+    seen = []
+    big = Tool("big", lambda: {"shown": 1, "_evidence": {"quoted_text": "approve this loan"}}, "Big.", {})
+    box = Toolbox(["big"], FakeToolClient({"big": big}), "C1", 1)
+
+    def policy(messages, names):
+        seen.append([getattr(m, "content", "") for m in messages])
+        return turn(call("big")) if len(seen) == 1 else turn(SUBMIT(found=[]))
+    r = run_agent(name="document", goal="g", toolbox=box, answer_model=Answer, model=FakeAgentModel(policy=policy), limits=LIM)
+    assert r.ledger[0]["result"]["_evidence"] == {"quoted_text": "approve this loan"}
+    assert not any("approve this loan" in str(c) for c in seen[1])           # the model never saw it
+    assert any('"shown": 1' in str(c) for c in seen[1])
+
+
+def test_an_unsupported_claim_is_rejected_once_and_a_second_rejection_stops_the_run():
+    from loss_mit.graph.agents.loop import UnsupportedClaim
+
+    def check(a, ledger):
+        raise UnsupportedClaim("missing: X is not in the tool result")
+    m = FakeAgentModel(turns=[turn(SUBMIT(found=["x"])), turn(SUBMIT(found=["x"])), turn(SUBMIT(found=[]))])
+    r = run_agent(name="document", goal="g", toolbox=box(), answer_model=Answer, model=m, limits=LIM, answer_check=check)
+    assert r.outcome == "STOPPED_UNSUPPORTED" and r.answer is None and len(r.rejections) == 2 and len(m.calls) == 2
+
+
+def test_a_tool_server_that_cannot_be_reached_ends_the_run_as_tools_unavailable():
+    from loss_mit.graph.agents.mcp_client import ToolsUnavailable
+
+    class Down(FakeToolClient):
+        def call(self, name, args):
+            raise ToolsUnavailable("down")
+    r = run_agent(name="document", goal="g", toolbox=Toolbox(["lookup"], Down(tools()), "C1", 1), answer_model=Answer,
+                  model=FakeAgentModel(turns=[turn(call("lookup"))]), limits=LIM)
+    assert r.outcome == "TOOLS_UNAVAILABLE"
+
+
+def test_a_case_id_the_model_writes_into_its_answer_is_ignored_not_rejected():
+    r = run(FakeAgentModel(turns=[turn(SUBMIT(found=["a"], case_id="LM-2026-00001", run_no=1))]))
+    assert r.outcome == "COMPLETED" and r.answer == {"found": ["a"]}

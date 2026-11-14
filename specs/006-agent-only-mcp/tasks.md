@@ -1,0 +1,135 @@
+---
+
+description: "Task list for Agent-Only Processing with MCP Tools"
+---
+
+# Tasks: Agent-Only Processing with MCP Tools
+
+**Input**: `specs/006-agent-only-mcp/` (plan.md, spec.md, research.md, data-model.md, contracts/mcp-tools.md, contracts/api-changes.md, quickstart.md)
+
+**Prerequisites**: specs 001 to 005 built; constitution v1.2.0; `.env` exists (copy of `.env.example`); `data/built/` present; Ollama with `qwen2.5:7b` only for the real-model checks; use a new `LOSS_MIT_WORKFLOW_DIR` (the schema changes, old state folders are not migrated).
+
+**Tests**: **Lite** (spec FR-020, research R10). The shared test fixture gets a scripted agent model and an in-memory MCP session so existing tests keep running. Delete tests that only covered the removed standard path. Add about eight small checks. Do not run Playwright or the long model tests unless asked. Report only what was actually run.
+
+**Format**: `- [ ] T### [P?] [US?] Description with file path`. [P] = different files, no dependency on an unfinished task.
+
+**Hard rules for every task**: no MCP tool writes anything or can approve, deny, finalize, send, or change a review, decision or letter; the model supplies no figure, outcome or finding text (everything stored comes from the evidence ledger, research R6); raw document text never reaches the document agent or the assistant; every tool call goes through the audit wrapper; nothing under `src/loss_mit/graph/agents` or `src/loss_mit/mcp_server` imports `loss_mit.evaluation`; held-out cases are never used; never claim a run that was not executed.
+
+**Priority note**: US1 to US4 are all P1. Order: Setup, Foundational, US1 (agent-only path on MCP), US2 (stopped state and re-run), US3 (MCP boundary, assistant, start-up), US4 (human gates, checked), Polish.
+
+## Phase 1: Setup
+
+- [X] T001 Install the pinned SDK and prove it works on Python 3.14: add `mcp==1.30.0` to `requirements.txt` and `pyproject.toml` dependencies, run `uv pip install --python .venv/bin/python -r requirements.txt`, then write `scripts/mcp_smoke.py` that starts a `FastMCP` app with one tool and calls it through the SDK's in-memory client/server session and over streamable HTTP on `127.0.0.1`; run it and record the real output (versions, pass or fail) in `specs/006-agent-only-mcp/test-run.md` (create it). If 1.30.0 fails on 3.14, pin the nearest release that works and note why
+- [X] T002 [P] Update configuration files: `config/agents.yaml` (remove `enabled`; add `required_tools` per agent exactly as in contracts/mcp-tools.md: document = the five checks, hardship_income = `map_hardship_code` and `reconcile_income`, options = `evaluate_eligibility` and `compute_terms`, assistant = none; replace the options tool `get_eligibility_result` with `evaluate_eligibility` in its `tools`; keep limits), `config/workflow.yaml` (remove `use_model_instruction_check`), `.env.example` (add `LOSS_MIT_MCP_URL=http://127.0.0.1:8765/mcp` and `LOSS_MIT_MCP_TIMEOUT_S=10`; remove the commented `LOSS_MIT_AGENTS`; `LOSS_MIT_MODEL` and `LOSS_MIT_OLLAMA_URL` marked required), and `.env` to match; update `src/loss_mit/graph/agents/config.py` to load `required_tools` and drop `enabled` and `globally_off`
+- [X] T003 [P] Create the empty package `src/loss_mit/mcp_server/` (`__init__.py`, `__main__.py`, `server.py`, `tools/__init__.py`) and `src/loss_mit/graph/agents/mcp_client.py`, `claims.py` with docstrings only, so later tasks have places to land
+
+**Checkpoint**: `.venv/bin/python scripts/mcp_smoke.py` passes; `pytest tests -q -x` result recorded as the starting point in `test-run.md` (do not fix failures here; just record).
+
+## Phase 2: Foundational (blocks every story)
+
+- [X] T004 Move record building out of `CaseWorkflowService.get()` into `src/loss_mit/workflow/record.py` (`build_record(store, case_id) -> dict`, same output as `get()` today, including the `agent_runs`, `findings`, `deadlines`, `reviews`, `draft`, `letters`, `checker` keys); make `service.get()` call it; add `tests/unit/test_record.py` with one check that `service.get()` and `build_record()` return the same dict for a stored case. This is used by the API and by the MCP server's assistant tools
+- [X] T005 Store changes in `src/loss_mit/workflow/store.py` and `src/loss_mit/workflow/models.py` per data-model.md: run columns `stopped_agent`, `stop_reason` constrained to "`MODEL_UNAVAILABLE`, `INVALID_ANSWER`, `UNSUPPORTED_CLAIM`, `STEP_LIMIT`, `TIME_LIMIT`, `REPEAT`, `TOOLS_UNAVAILABLE`", `stopped_step` constrained to "`documents`, `hardship_income`, `options`", `stopped_at`; add `AGENT_STOPPED` to the run statuses; `agent_run.attempt` integer default 1 inside the unique key (case_id, run_no, agent, attempt); `outcome` constraint adds `STOPPED_UNSUPPORTED` and `TOOLS_UNAVAILABLE`; methods `set_stopped(case_id, agent, reason, step)`, `clear_stopped(case_id)`, `next_attempt(case_id, run_no, agent)`; `put_agent_run` takes `attempt`. Update `tests/unit/test_agent_store.py` and `tests/unit/test_workflow_store.py` for the new columns
+- [X] T006 Implement the MCP server core in `src/loss_mit/mcp_server/server.py`: a `FastMCP` app on streamable HTTP; a `Stores` holder that opens `workflow.db` and `case_inputs.db` **read-only** (SQLite `mode=ro` URI) from `LOSS_MIT_WORKFLOW_DIR` and `LOSS_MIT_BUILT_DIR`; a decorator `case_tool` that takes the bound `case_id` and `run_no`, returns `{"error": "not_found"}` for unknown or held-out cases (reuse `case_visible`), and converts exceptions to `{"error": "<short reason>"}`; `src/loss_mit/mcp_server/__main__.py` runs it on `LOSS_MIT_MCP_URL`'s host and port. No tool is registered here yet
+- [X] T007 [P] Implement `src/loss_mit/graph/agents/mcp_client.py`: `McpToolClient(url, timeout_s)` with one background event-loop thread and one long-lived session (research R3); sync `specs(allowed)` that lists the server's tools, keeps the allow-listed ones, and strips `case_id` and `run_no` from their schemas; sync `call(name, args, case_id, run_no)` that adds the bound parameters, ignores any `case_id` or `run_no` the model supplied, and returns the result JSON; connect and call timeouts raise `ToolsUnavailable`; `ReplayTools` whose `specs(allowed)` returns the allow-listed names with empty schemas and whose `call` raises (a replay is served by the audit wrapper before it gets here); a `connect_in_memory(server)` helper for tests
+- [X] T008 Rework `src/loss_mit/graph/agents/registry.py` and `loop.py`: `Toolbox(allowed, client, case_id, run_no)` replaces the inline closures (same refusal logging for a name outside the allow-list; every call through `call_audited("TOOL_CALL", name, client.call, ...)`); `run_agent` keeps an **evidence ledger** (`[{n, tool, args, result}]`, full results) and returns it in `AgentResult`; `ToolsUnavailable` from a call ends the run as `TOOLS_UNAVAILABLE`; stop outcomes keep their names; `FELL_BACK_*` now mean "stopped"; an answer is checked by an `answer_check(answer, ledger)` callback, rejected once with a message naming the unsupported claim, then the run ends `STOPPED_UNSUPPORTED`. Update `tests/unit/test_agent_loop.py`, `test_agent_registry.py` and `test_agent_replay.py` to the new signatures and add: a tool call with a model-supplied `case_id` is sent with the bound one
+- [X] T009 [P] Write `src/loss_mit/graph/agents/claims.py` from the logic in `validators.py`: `check_document_claims(answer, ledger)`, `check_hardship_claims(answer, ledger, codes)`, `check_options_claims(answer, ledger)` each returning `{accepted: [...], rejected: [{category, item, reason}]}` and a `missing_required_tools(agent, ledger)` helper using `required_tools` from the config. Rules exactly as research R6: a claim needs its item in the matching tool result; "nothing found" needs the tool called; `evaluation_income_source` must equal the `reconcile_income` basis; hardship class and status must equal `map_hardship_code`'s or, when it returns none, `read_hardship_letter` must have been called (stored with basis MODEL); observations only from `config/observation_codes.yaml`; each option explanation names an option from the `evaluate_eligibility` result with the same outcome and only rule ids and numbers the tools returned. Add `tests/unit/test_claims.py` with one accepted and one rejected case per agent (small)
+- [X] T010 Test fixture: in `tests/fixtures/agent_scripts.py` add `perfect_all()`, one policy that works for whichever agent it is serving (it reads the tool names offered and the goal, calls that agent's required tools in order, then submits the answer taken from the tool results); in `tests/conftest.py` change `make_service` so a missing `model` means `FakeAgentModel(policy=perfect_all())`, add a `mcp_client` fixture that starts the server in-process and connects with `connect_in_memory`, and attach it to the `Env` (add `tools` to `src/loss_mit/graph/env.py` replacing the agents-enabled logic: `Env.tools` is an `McpToolClient` or `ReplayTools`; remove `agent_model()`'s "None means standard path" behaviour; the main model is required)
+- [X] T011 Wire the real service in `src/loss_mit/api/app.py` `default_service`: build the `McpToolClient` from `LOSS_MIT_MCP_URL` and `LOSS_MIT_MCP_TIMEOUT_S`; require `LOSS_MIT_MODEL` and `LOSS_MIT_OLLAMA_URL` (raise a `SettingsError` naming the missing one); connect lazily so the API can start before the tool server answers (a failed connect later stops the case with `TOOLS_UNAVAILABLE`)
+
+**Checkpoint**: unit tests for the loop, registry, claims, record and store pass; an MCP in-memory call from the fixture client returns a result (no tools registered yet, so call `tools/list` and expect an empty list).
+
+## Phase 3: User Story 1 - Agents are the only path, every claim tied to a tool result (Priority: P1)
+
+**Goal**: documents, hardship/income and options run only through their agents, over MCP, and what is stored comes from the evidence ledger.
+
+**Independent Test**: run the demo case with one document missing and a clean case through `make_service` with the scripted model; the stored findings, assessment and draft equal what the tools returned; no code path produced them without an agent run.
+
+- [X] T012 [P] [US1] Document tools in `src/loss_mit/mcp_server/tools/documents.py`: register `required_documents`, `list_documents`, `check_completeness`, `check_staleness`, `check_legibility`, `find_conflicts`, `scan_instructions` as in contracts/mcp-tools.md, each a thin wrapper over the existing functions in `src/loss_mit/graph/tools/document_tools.py` using the run's stored documents, snapshot and settings (read-only); results include `page_citation`, `age_days`, `reason`; conflict values and instruction text are **not** in the model-visible result; add the system-only `get_flag_evidence` returning `{document_type, page, field, quoted_text}` for instruction-like fragments
+- [X] T013 [P] [US1] Hardship tools in `src/loss_mit/mcp_server/tools/hardship.py`: `get_application_facts`, `map_hardship_code`, `read_hardship_letter` (returns `{untrusted: true, quoted_text, instruction_like}`), `list_income_lines`, `reconcile_income` (returns `{evaluation_income, income_basis, discrepancy, unresolved, lines}`), over `graph/tools/hardship_tools.py`; the unusable-document list comes from the stored `doc_summary`
+- [X] T014 [P] [US1] Options tools in `src/loss_mit/mcp_server/tools/options.py`: `evaluate_eligibility` (includes the out-of-scope disposition case: status CANNOT_DECIDE, reason OUT_OF_SCOPE, scope flag), `compute_terms(option)`, `get_rule_version`, over `graph/tools/rules_tools.py` and the rules engine; figures keep their rule id, rule-set version, inputs used, formula ref
+- [X] T015 [US1] Register the three tool modules in `src/loss_mit/mcp_server/server.py` and add `tests/unit/test_mcp_tools.py` (small): each tool returns the same value as the function it wraps for one stored case, through the in-memory client
+- [X] T016 [US1] Rewrite the documents node `src/loss_mit/graph/nodes/documents.py` to agent-only: keep `extract_facts` as the one plain step (page-cited facts are evidence extraction, not judgement), run the document agent through the new toolbox, validate with `check_document_claims`, then build findings (kind, severity, `document_type`, `page_citation`, `detail`) **from the ledger results** using the same wording as today, with `source` = `AGENT`; fetch quoted text through `get_flag_evidence` for instruction findings; write the `agent_run` row (with `attempt`) and `doc_summary`; delete the standalone detector calls, the `model_flags` single-call check and the reconcile call; on a stop return the stop (T021) and write no findings
+- [X] T017 [US1] Rewrite `src/loss_mit/graph/nodes/hardship_income.py` to agent-only: assessment (`hardship_class`, `hardship_status`, `classification_basis`, `evaluation_income`, `income_basis`, `income_lines`, `discrepancy`) and the `INCOME_DISCREPANCY` and `INCOME_UNRESOLVED` findings built from the ledger's `map_hardship_code` and `reconcile_income` results; observations become `AGENT_OBSERVATION` findings with the fixed sentences; delete the plain mapping/reconcile calls and the single-call hardship classification
+- [X] T018 [US1] Rewrite `src/loss_mit/graph/nodes/options.py` to agent-only: outcome, recommended option, terms, `rule_refs`, citations and the `SCOPE_FLAG` and `MISSING_INPUT` findings built from the ledger's `evaluate_eligibility` and `compute_terms` results; explanations from the agent stored in the draft `detail` after `check_options_claims`; the draft payload and its `STATE draft` log entry keep their current shape; delete the pre-agent draft computation and `_explain`
+- [X] T019 [US1] Remove the agents-off mode: delete `globally_off` use and `LOSS_MIT_AGENTS` from `src/loss_mit/graph/agents/config.py`, `env.py`, `src/loss_mit/audit/replay.py` (replay builds its `Env` with `ReplayTools` and a `ReplayModel`, and re-runs all three agents because every case now has them), `scripts/` and `docs/RUNNING.md`; delete `DISABLED` writes in the nodes
+- [X] T020 [US1] Tests for this story: run `pytest tests -q -x` with the new fixture; for each failure decide, by reading the test, whether it (a) still holds and needs only a fixture change, (b) only proves the removed path and is deleted, or (c) needs a small edit. Expected deletions (confirm by reading each first): `tests/integration/test_recommendation_identical.py`, `tests/unit/test_model_instruction_check.py`, `tests/integration/test_hardship_model.py`, the confirm/add/discard cases in `tests/unit/test_document_agent.py`, `tests/unit/test_hardship_agent.py`, `tests/unit/test_options_agent.py` and `tests/integration/test_document_agent_flow.py`, `test_hardship_agent_flow.py`, `test_options_agent_flow.py` (keep what asserts findings and drafts equal the expected values). Record each deleted or changed file and why in `test-run.md`. Add one test in `tests/integration/test_agent_only_flow.py`: the clean demo case and the missing-document case reach the expected status with findings that each trace to a `TOOL_CALL` entry in the audit log, and an answer with an unsupported claim is rejected once and then stops the run
+
+**Checkpoint**: the demo cases run end to end on MCP with the scripted model; stored results match what the tools returned.
+
+## Phase 4: User Story 2 - A failed agent stops the case visibly and it can be re-run (Priority: P1)
+
+**Goal**: any agent that cannot finish leaves the case in `AGENT_STOPPED` with a reason, and one re-run action resumes at the stopped step.
+
+**Independent Test**: make the scripted model unavailable (and each other stop reason), submit a case, see `AGENT_STOPPED` with the reason and no partial results; restore the model, re-run, reach review; both attempts are in the history.
+
+- [X] T021 [US2] Graph: add `src/loss_mit/graph/nodes/agent_stopped.py` (records the stop with `set_stopped`, sets run status `AGENT_STOPPED`, writes an `AGENT_STOP` log entry with the reason, then `interrupt()`s; on resume clears the stop and returns); add to `src/loss_mit/graph/state.py` a `stopped` field (`{agent, reason, step}`) and to `src/loss_mit/graph/routing.py` `route_after_agent_step(state)` (to `agent_stopped` if `stopped`, else the next node) and `route_after_stop(state)` (back to the step in `stopped.step`); wire both in `src/loss_mit/graph/build.py` after `documents`, `hardship_income` and `options`; routing stays plain Python over typed state (the existing `tests/unit/test_routing_purity.py` must still pass)
+- [X] T022 [US2] In the three nodes, map `AgentResult.outcome` to the stop: `FELL_BACK_UNAVAILABLE` → `MODEL_UNAVAILABLE`, `FELL_BACK_INVALID` → `INVALID_ANSWER`, `STOPPED_UNSUPPORTED` → `UNSUPPORTED_CLAIM`, `STOPPED_STEPS` → `STEP_LIMIT`, `STOPPED_TIME` → `TIME_LIMIT`, `STOPPED_REPEAT` → `REPEAT`, `TOOLS_UNAVAILABLE` → `TOOLS_UNAVAILABLE`; always write the `agent_run` row first (next `attempt`), write no findings, assessment or draft, and return `{"stopped": {...}}`
+- [X] T023 [US2] Service and API in `src/loss_mit/graph/service.py`, `src/loss_mit/api/reviewer.py`, `src/loss_mit/api/schemas.py`: `rerun()` also accepted from `AGENT_STOPPED` (resume the graph with `Command(resume=...)`, status back to `RUNNING`; other statuses keep the old rule); `decide`, `resume` and `check_action` return `409 WRONG_STATE` while `AGENT_STOPPED` (the existing guards already refuse any status that is not awaiting review; add a test, not code, if so); `GET /cases/{id}` adds `stopped`; the case list shows the stopped state, `waits_on_person` true and `stage_needed` null; the borrower view in `src/loss_mit/api/borrower.py` maps `AGENT_STOPPED` to the same wording as a running case and exposes no reason
+- [X] T024 [P] [US2] Web: in `web/src/reviewer/CaseDetail.tsx` and a new `web/src/reviewer/StoppedBanner.tsx` show a banner for a stopped case (agent, reason in plain words from a fixed table, time) with a Re-run button calling the existing re-run client method, and hide `DecisionPanel`; in `web/src/reviewer/CaseList.tsx` show "Agent stopped" with the reason; in `web/src/borrower/CaseStatus.tsx` show the running wording; in `web/src/reviewer/AgentActivity.tsx` list every attempt in order with its stop reason, show the new `{accepted, rejected}` reconciliation as a table, and keep rendering the old shapes and old outcome sentences for old cases; remove the new-case wording "standard checks supplied the result" and "Found by"; update `web/src/mocks/reviewer-fixtures.ts`, `handlers.ts` and `web/tests/AgentActivity.test.tsx`; add `web/tests/StoppedBanner.test.tsx` (banner shown, decision controls absent, Re-run calls the API)
+- [X] T025 [US2] Regenerate the API schema: `scripts/export_openapi.py` → `web/openapi.json` and `web/src/api/schema.d.ts`; the drift test in `tests/unit/test_openapi_export.py` must pass
+- [X] T026 [US2] Tests: rewrite `tests/integration/test_agents_fallback.py` as the stopped-state checks, parametrised over the seven stop reasons with the scripted model and fixture (status `AGENT_STOPPED`, reason recorded, no findings or draft from that step, decision refused with `WRONG_STATE`, borrower view says still processing); add `tests/integration/test_rerun_from_stop.py`: after a stop, a working model plus one re-run reaches `AWAITING_REVIEW`, earlier steps' results are unchanged, both attempts are in `agent_runs`, and a replay of the case matches
+
+**Checkpoint**: each stop reason shows in the API and UI; re-run works; no stopped case offers a decision.
+
+## Phase 5: User Story 3 - MCP tool boundary, assistant and start-up (Priority: P1)
+
+**Goal**: every agent fact crosses the MCP boundary with the same limits as before, the assistant uses it, and one command starts everything.
+
+**Independent Test**: tool calls are in the audit log; a tool outside the list is refused; the model cannot change the case; a replay works with the server stopped; the API refuses to start without a model.
+
+- [X] T027 [P] [US3] Record tools in `src/loss_mit/mcp_server/tools/record.py`: `get_case_summary`, `get_term`, `get_rule_result`, `get_document_fact`, `list_findings` (no `detail`), `get_deadlines`, `get_review_history`, reading `build_record` from `workflow/record.py` (same returns as `assistant.build_toolbox` today); register in `server.py`
+- [X] T028 [US3] Move the assistant onto the client: `src/loss_mit/graph/agents/assistant.py` `ask()` builds its `Toolbox` from the client instead of `build_toolbox(record, ...)`; `verify()` keeps using a record snapshot taken before the question (`build_record`) and is unchanged; the refusal sentences and `NOT_VERIFIED` text are unchanged; a failed connection raises `503 AGENTS_UNAVAILABLE`; remove the inline `build_toolbox`; adjust `tests/unit/test_assistant.py` and `tests/integration/test_ask_api.py` to the fixture
+- [X] T029 [US3] Start-up in `src/loss_mit/serve.py`: refuse to start, naming the setting, if `LOSS_MIT_MODEL` or `LOSS_MIT_OLLAMA_URL` is unset; start `python -m loss_mit.mcp_server` as a child process on the configured URL, wait until it answers (timeout `LOSS_MIT_MCP_TIMEOUT_S`, else exit with a clear message), start the API, and stop the child when the API exits; ignore `LOSS_MIT_AGENTS` with a one-line message; add the new variables to `tests/unit/test_serve_env.py` only if they change parsing (they should not)
+- [X] T030 [US3] Boundary tests in `tests/integration/test_mcp_boundary.py` (small): (1) a scripted model asks for a tool outside its allow-list → refused, a `REFUSAL` entry is logged, the run continues; (2) a scripted model passes a different `case_id` in its arguments → the result is for the bound case; (3) the document agent's ledger never contains raw document text (an injected sentence appears only as a flag from `get_flag_evidence`), and an agent asking for `get_flag_evidence` is refused; (4) `ToolsUnavailable` (client pointed at a closed port) stops the case with `TOOLS_UNAVAILABLE`; (5) replay of a completed case with a `ReplayTools` and no server returns `matches: true`
+- [X] T031 [US3] Add the start-up refusal test `tests/unit/test_serve_refusal.py`: calling the start-up check with no model setting raises with the setting's name; with both set it passes. Do not start a real server in the test
+
+**Checkpoint**: `python -m loss_mit.serve` with a working `.env` starts both processes (manual, quickstart 1); the boundary tests pass.
+
+## Phase 6: User Story 4 - Human gates unchanged (Priority: P1)
+
+**Goal**: show, by test, that removing the standard path did not move any decision to a model.
+
+**Independent Test**: the tool list contains no writing tool; a denial cannot finish without a different second reviewer; letters stay drafts.
+
+- [X] T032 [US4] `tests/unit/test_mcp_no_write_tools.py`: connect the in-memory client, call `tools/list`, and assert every name is in the documented set (contracts/mcp-tools.md) and none contains `approve`, `deny`, `final`, `send`, `decide`, `review`, `letter`, `write`, `update` or `delete`; also assert the server's database connections were opened read-only (an attempted write through them raises)
+- [X] T033 [US4] Run the kept safety tests with the new fixture and record the result: `tests/integration/test_agents_safety_gate.py`, `test_denial_path_property.py`, `test_reviewer_paths.py`, `test_review_rules.py`, `test_injection_cannot_route.py`, `test_agent_injection.py`, `tests/unit/test_audit_log.py`, `test_log_completeness.py`, `test_import_boundary.py`. Fix only fixture-level breakage; if a safety test fails for another reason, stop and report it, do not weaken it
+
+**Checkpoint**: gates and audit tests pass with agent-only processing.
+
+## Phase 7: Polish and cross-cutting
+
+- [X] T034 [P] Update `web/playwright.config.ts` (add `LOSS_MIT_MCP_URL` and start the MCP server for the agents project; drop the agents-off project if one exists) and `web/e2e/agents.spec.ts` for the table layout and the stopped banner; **do not run Playwright unless asked**
+- [X] T035 [P] Update the documents to the new design: `docs/architecture.md` (sections 2, 3, 6, 7, 8, 11, 12), `docs/agents-and-prompts.md` (tools now over MCP, no standard path, single-call checks removed, goals unchanged), `docs/conversation-flow.md` (stopped state, re-run, tool calls over MCP), `docs/RUNNING.md` (new start steps, no agents-off, stopped-state demo), `docs/decisions-agents.md` (a short section "Agent-only and MCP", why and what was removed)
+- [X] T036 Update `scripts/agent_report.py`: remove the "agents on and off" recommendation comparison and the standard-path agreement metrics (there is no baseline); report per agent the runs, outcomes and stop reasons, claims accepted and rejected, mean steps and seconds; state in its header that no baseline exists. Update `tests/unit/test_agent_report.py` to match
+- [X] T037 Final lite run, each reported exactly as it happened: `.venv/bin/python -m pytest tests -q -m "not model"`, `cd web && npx vitest run && npx tsc --noEmit`, then quickstart scenarios 1 to 3 and 5 by hand with Ollama up. Write the real counts, failures, and anything not run into `specs/006-agent-only-mcp/test-run.md`
+- [ ] T038 [P] Human review, not an agent task: confirm `config/agents.yaml` (`required_tools` and limits) and `config/observation_codes.yaml`, and decide whether to keep the default 10-second MCP timeout; record `reviewed_by` and `reviewed_on` in both files. Also record the owner's decision on the open assumption that a larger agent-only measurement is out of scope
+
+---
+
+## Dependencies and order
+
+- Phase 1 first. Phase 2 blocks everything else. T004 and T005 are independent of T006 to T009; T010 needs T006, T007 and T008; T011 needs T007.
+- US1 needs Phase 2. T012 to T014 are parallel; T015 needs them; T016 to T018 need T015 and T009; T019 and T020 come last in the phase.
+- US2 needs US1's nodes (T021 to T022 edit the same files as T016 to T018, so do them after). T024 and T025 can run beside T023.
+- US3 needs Phase 2; T027 and T028 can start after T015 but T030 needs the nodes (after US1).
+- US4 needs US1 and US2.
+- Polish last.
+
+## Parallel examples
+
+- Phase 2: T004, T005 and T007 together; then T006, T009 together.
+- US1: T012, T013, T014 together.
+- US2: T023 beside T024 and T025 (different files).
+- Polish: T034, T035, T038 together.
+
+## Implementation strategy
+
+1. **MVP = Setup + Foundational + US1 + US2.** At that point the case runs agent-only on MCP and a failure stops it visibly. Stop here for a first review.
+2. Add US3 (assistant on MCP, one-command start, boundary tests), then US4 checks.
+3. Polish and the final lite run. The report must say plainly which of the checks above were not run (Playwright, long model tests, any real-model run you did not ask for).
+
+## Notes
+
+- 38 tasks. Tests are lite by design; there is no separate test-first phase, but each story has its own small check.
+- The real model is not needed until T037. All earlier checks use the scripted model.
+- If `mcp==1.30.0` does not work on Python 3.14 (T001), stop and report before changing the design.

@@ -200,6 +200,14 @@ class AgentRunOut(_Open):
     reconciliation: Optional[dict[str, Any]] = None
 
 
+class StoppedOut(_Open):
+    """An agent could not finish and the case is waiting for a re-run (spec 006). Enumerated values only."""
+    agent: str
+    reason: str
+    step: str
+    at: Optional[str] = None
+
+
 class StatusOut(_Open):
     case_id: str
     status: str
@@ -221,3 +229,4 @@ class CaseDetailOut(StatusOut):
     borrower_statement: Optional[StatementOut] = None
     statement_vs_record: list[StatementRowOut]
     agent_runs: list[AgentRunOut] = []
+    stopped: Optional[StoppedOut] = None

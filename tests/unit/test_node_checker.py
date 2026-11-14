@@ -80,8 +80,8 @@ def test_model_judgement_is_advisory_and_its_name_is_recorded(tmp_path, built_en
     monkeypatch.setenv("LOSS_MIT_WORKFLOW_DIR", str(tmp_path / "w"))
     fake = FakeModel({"LetterJudgement": {"consistent": False, "issues": ["the letter omits the rate"]}},
                      model="fake-checker-3b")
-    env = Env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()), model=FakeModel(),
-              checker_model=fake)
+    from tests.fixtures.agents_env import make_env
+    env = make_env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()), checker_model=fake)
     svc = CaseWorkflowService(env, str(S.checkpoint_db_path()))
     svc.submit(clean_case_id)
     rep = svc.get(clean_case_id)["checker"]

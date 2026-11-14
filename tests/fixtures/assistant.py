@@ -1,10 +1,16 @@
 """Helpers for assistant tests: a service where only the assistant runs, and scripted assistant behaviour."""
-from loss_mit.graph.agents.config import AgentSpec, AgentsConfig, load_agents_config
+from loss_mit.graph.agents.config import load_agents_config
 
 
 def only(*enabled):
-    cfg = load_agents_config()
-    return AgentsConfig(agents={k: AgentSpec(**{**v.model_dump(), "enabled": k in enabled}) for k, v in cfg.agents.items()})
+    """Kept for the callers: there is no per-agent switch any more (spec 006), so this is the ordinary configuration."""
+    return load_agents_config()
+
+
+def served(answer, tools=(("get_case_summary", {}),)):
+    """One scripted model for everything a case does: the assistant follows `answer`, every other agent behaves perfectly."""
+    from tests.fixtures import agent_scripts as A
+    return A.router(assistant=policy(answer, tools))
 
 
 def policy(answer, tools=(("get_case_summary", {}),)):

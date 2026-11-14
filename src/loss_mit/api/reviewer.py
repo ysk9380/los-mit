@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, field_validator
 
 from .schemas import ErrorResponse
 
-WAITING = {"AWAITING_REVIEW": "FIRST", "AWAITING_SECOND_REVIEW": "SECOND", "NEEDS_RERUN": None}
+WAITING = {"AWAITING_REVIEW": "FIRST", "AWAITING_SECOND_REVIEW": "SECOND", "NEEDS_RERUN": None, "AGENT_STOPPED": None}
 
 
 class CaseListEntry(BaseModel):
@@ -24,6 +24,7 @@ class CaseListEntry(BaseModel):
     stage_needed: Optional[str] = None
     open_flags: int
     checker_verdict: Optional[str] = None
+    stop_reason: Optional[str] = None            # set when status is AGENT_STOPPED (spec 006)
 
 
 class CaseList(BaseModel):
@@ -71,7 +72,7 @@ def _entry(store, run: dict) -> CaseListEntry:
         recommended_option=draft["recommended_option"] if draft else None, final_outcome=run["final_outcome"],
         created_at=run["created_at"], updated_at=run["updated_at"], waits_on_person=run["status"] in WAITING,
         stage_needed=WAITING.get(run["status"]), open_flags=open_flags,
-        checker_verdict=report["verdict"] if report else None)
+        checker_verdict=report["verdict"] if report else None, stop_reason=run.get("stop_reason"))
 
 
 def build_router(get_svc: Callable[[], Any]) -> APIRouter:

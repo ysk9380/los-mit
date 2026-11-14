@@ -71,3 +71,16 @@ def test_replay_endpoint(wf, clean_case_id):
     bad = c.get(f"/cases/{clean_case_id}/replay")
     assert bad.status_code == 409 and bad.json()["error"]["code"] == "LOG_INTEGRITY"
     assert bad.json()["error"]["detail"]["seq"] == 3
+
+
+def test_a_case_whose_letter_check_used_a_checker_model_replays_too(make_service, clean_case_id, tmp_path):
+    """Found when running with real models: the advisory checker's model call shifts later call keys, so a replay without a checker
+    model could not find the clock's calls in the log."""
+    from loss_mit.graph.llm import FakeModel
+    fake = FakeModel({"LetterJudgement": {"consistent": True, "issues": []}}, model="fake-checker")
+    svc = make_service(None, checker_model=fake)
+    run_to_final(svc, clean_case_id)
+    assert svc.get(clean_case_id)["checker"]["model"] == "fake-checker"
+    shutil.copy(svc.log.path, tmp_path / "log.db")
+    res = replay(clean_case_id, AuditLog(tmp_path / "log.db"), tmp_path / "env")
+    assert res["matches"], res["differences"]

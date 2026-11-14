@@ -9,7 +9,7 @@ test.skip(!process.env.OLLAMA_UP, "Ollama is not reachable: the agent specs were
 test.use({ baseURL: "http://127.0.0.1:5175" });
 test.describe.configure({ mode: "serial" });
 
-test("a missing document: the reviewer sees the document agent's steps and who found the finding, the borrower sees nothing about agents", async ({ page }) => {
+test("a missing document: the reviewer sees the document agent's steps and the claims its tool results supported, the borrower sees nothing about agents", async ({ page }) => {
   const net = watchNetwork(page, "http://127.0.0.1:5175");
   await borrowerSubmits(page, AGENT_CASES.missing.loan, ["Bank Statement M2"]);
   await expect(page.getByText("We need more from you")).toBeVisible({ timeout: 300_000 });
@@ -22,7 +22,7 @@ test("a missing document: the reviewer sees the document agent's steps and who f
   await expect(page.getByRole("heading", { name: "Agent activity" })).toBeVisible();
   await expect(page.getByText(/Document agent \(/)).toBeVisible();
   await expect(page.getByRole("table", { name: "Steps taken" }).first()).toBeVisible();
-  await expect(page.getByText(/Found by: (agent and checks|checks)/).first()).toBeVisible();
+  await expect(page.getByText("Accepted: supported by the tool results").first()).toBeVisible();
   net.assertOnlyApi();
 });
 

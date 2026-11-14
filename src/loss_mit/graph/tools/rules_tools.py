@@ -62,3 +62,18 @@ def get_regx_parameters_tool(on_date: str) -> dict:
     rs = _index().in_effect("REGX", date.fromisoformat(on_date))
     return {"parameters": {k: (str(v) if not isinstance(v, (int, float, str)) else v) for k, v in rs.parameters.items()},
             "version": rs.version, "effective_date": str(rs.effective_date)}
+
+
+def prior_inputs(assessment: dict, summary: dict) -> dict:
+    """The engine's prior-step inputs from the assessment values and the document findings (shared with the checker)."""
+    return {
+        "hardship_class": assessment.get("hardship_class") if assessment.get("hardship_status") != "IMMINENT"
+        else "IMMINENT_DEFAULT",
+        "hardship_status": assessment.get("hardship_status"),
+        "evaluation_income": assessment.get("evaluation_income"),
+        "imminent_default_pass": None,  # the rule files define no imminent-default test (gap, see research.md)
+        "document_findings": {"complete": not (summary.get("missing") or summary.get("stale") or
+                                              summary.get("illegible")),
+                              "missing": summary.get("missing", []), "stale": summary.get("stale", []),
+                              "illegible": summary.get("illegible", [])},
+    }

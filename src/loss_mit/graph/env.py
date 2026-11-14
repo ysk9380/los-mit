@@ -17,19 +17,18 @@ class Env:
     store: WorkflowStore
     log: AuditLog
     settings: S.Settings = field(default_factory=S.load_settings)
-    model: Any = None            # main model (None = deterministic paths only)
+    model: Any = None            # main model, used by the agents (None: a case stops with MODEL_UNAVAILABLE)
     checker_model: Any = None    # a different model for the independent checker
     source_log: AuditLog | None = None   # set in replay mode
     patterns: list[str] = field(default_factory=S.load_patterns)
     hardship: S.HardshipConfig = field(default_factory=S.load_hardship_config)
     required: S.RequiredDocs = field(default_factory=S.load_required_docs)
     agents: AgentsConfig = field(default_factory=load_agents_config)
+    tools: Any = None            # McpToolClient (live) or ReplayTools (replay); None = no tool server configured
 
     def agent_model(self, agent: str):
-        """The tool-calling model for an agent, or None when agents are off, the agent is disabled, or the attached model cannot
-        call tools (a plain structured-output double, for example). None means the standard path alone runs."""
-        if not self.agents.enabled(agent):
-            return None
+        """The tool-calling model for an agent, or None when none is attached or it cannot call tools. None stops the case at
+        that step with MODEL_UNAVAILABLE (spec 006): there is no standard path to fall back to."""
         m = self.checker_model if self.agents.spec(agent).model_role == "checker" else self.model
         return m if m is not None and hasattr(m, "bind_tools") else None
 

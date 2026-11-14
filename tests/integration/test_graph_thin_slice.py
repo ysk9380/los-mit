@@ -30,11 +30,11 @@ def test_same_case_twice_gives_identical_draft(wf, clean_case_id, built_env, tmp
     a = wf.get(clean_case_id)["draft"]
     from loss_mit.audit.log import AuditLog
     from loss_mit.graph import settings as S
-    from loss_mit.graph.env import Env
+    from tests.fixtures.agents_env import make_env
     from loss_mit.graph.service import CaseWorkflowService
     from loss_mit.workflow.store import WorkflowStore
     monkeypatch.setenv("LOSS_MIT_WORKFLOW_DIR", str(tmp_path / "second"))
-    env = Env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()))
+    env = make_env(store=WorkflowStore(S.workflow_db_path()), log=AuditLog(S.audit_db_path()))
     svc = CaseWorkflowService(env, str(S.checkpoint_db_path()))
     svc.submit(clean_case_id)
     b = svc.get(clean_case_id)["draft"]

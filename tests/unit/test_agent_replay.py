@@ -7,8 +7,9 @@ from pydantic import BaseModel
 from loss_mit.audit.log import AuditLog
 from loss_mit.audit.wrap import audited, node_scope
 from loss_mit.graph.agents.loop import Limits, run_agent
-from loss_mit.graph.agents.registry import Tool, Toolbox
+from loss_mit.graph.agents.registry import Toolbox
 from loss_mit.graph.llm import FakeAgentModel
+from tests.fixtures.fake_tools import FakeToolClient, Tool
 
 
 class Answer(BaseModel):
@@ -31,10 +32,10 @@ def inner_lookup(k):
 
 def make_box():
     # a tool that itself makes an audited call: nested keys must not shift later calls when replayed
-    return Toolbox(["echo", "nested", "later"], {
+    return Toolbox(["echo", "nested", "later"], FakeToolClient({
         "echo": Tool("echo", lambda x: {"echo": x}, "Echo.", {"x": "string"}),
         "nested": Tool("nested", lambda: {"a": inner_lookup(1), "b": inner_lookup(2)}, "Nested.", {}),
-        "later": Tool("later", lambda: {"later": True}, "Later.", {})})
+        "later": Tool("later", lambda: {"later": True}, "Later.", {})}), "C1", 1)
 
 
 def run(log, model, source=None, clock=None, limits=Limits(max_steps=10, time_limit_s=1000)):

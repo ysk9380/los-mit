@@ -7,7 +7,6 @@ stale_days: 90                 # package note "Document older than 90 days"; unv
 ocr_min_confidence: 0.70       # dev data gap: illegible <= 0.587, received >= 0.82; chosen inside the gap; unverified
 income_tolerance_pct: 10       # starting value; to be checked on development conflict cases; unverified
 pause_on_missing_documents: true
-use_model_instruction_check: true
 
 # facts compared across documents for conflict detection. kind: number (tolerance_pct) or exact.
 conflict_pairs:

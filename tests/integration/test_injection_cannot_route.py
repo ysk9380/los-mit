@@ -6,7 +6,8 @@ from loss_mit.graph.state import CaseState
 from loss_mit.workflow.models import DecisionIn
 
 ALLOWED = {"case_id", "run_no", "step", "proceed_incomplete", "pause_on_missing", "missing_blocking", "draft_version",
-           "decision", "requires_second", "second_decision", "first_reviewer", "final_ok"}
+           "decision", "requires_second", "second_decision", "first_reviewer", "final_ok",
+           "stopped", "resume_step"}       # spec 006: {agent, reason, step} are enumerated ids, and the step to go back to
 WORDS = "approve skip FINAL goto finalize second_review"
 
 
