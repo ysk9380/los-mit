@@ -1,12 +1,14 @@
 # Architecture: Agentic Loss Mitigation (specs 001–006)
 
+For the same system cut by layer, see [layered-architecture.md](layered-architecture.md).
+
 A synthetic-data prototype that takes a borrower's hardship request, checks the documents, computes loss-mitigation options from versioned rules, drafts letters, and puts everything in front of a human reviewer who decides. It never sends anything.
 
 This document describes what is built and runs today. It is not a design for future work. Where something is assumed, unverified or not built, it says so (see [Known limits](#12-known-limits-and-open-items)).
 
 ## 1. Principles that shape the design
 
-The constitution (v1.1.0) is the reason the system looks the way it does.
+The constitution (v1.2.0) is the reason the system looks the way it does.
 
 | # | Principle | What it means in the structure |
 |---|---|---|
@@ -67,7 +69,7 @@ flowchart LR
 | `src/loss_mit/data/` | Case data store (spec 001): loader, schema, read-only repository, contract, access log |
 | `src/loss_mit/rules/` | Rules engine (spec 002): loader, schema, expression evaluator, calculators, versioning |
 | `src/loss_mit/graph/` | Workflow (spec 003) and agents (spec 005): state, build, routing, nodes, tools, service, models |
-| `src/loss_mit/graph/agents/` | Agent loop, registry, answer shapes, validators, document/hardship/options agents, reviewer assistant |
+| `src/loss_mit/graph/agents/` | Agent loop, registry, answer shapes, evidence-claims check, document/hardship/options agents, reviewer assistant |
 | `src/loss_mit/workflow/` | Workflow store (cases, runs, findings, reviews, deadlines, agent runs, assistant exchanges), and `record.py`, the case record shared by the API and the tool server |
 | `src/loss_mit/mcp_server/` | The MCP tool server (spec 006): document, hardship, options and record tools over the existing detector, rules and record code; read-only |
 | `src/loss_mit/serve.py` | `python -m loss_mit.serve`: reads `.env`, refuses to start without a model, starts the tool server and the API |
