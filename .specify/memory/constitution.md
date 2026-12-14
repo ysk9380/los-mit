@@ -36,7 +36,7 @@ A multi-agent system that takes a delinquent borrower's request for help from in
 ### VII. Keep It Simple
 - Build one thin end-to-end slice (one clean case, intake to draft decision) before adding more.
 - Use deterministic code for facts, calculations and checks, and expose it to agents as tools. Agents do the judgement and sequencing; they never replace the deterministic code behind the tools.
-- Don't add libraries, services, or abstractions that no requirement needs. A local MCP server is permitted because the owner requires agents to get their facts through MCP tool calls.
+- Don't add libraries, services, or abstractions that no requirement needs. A local MCP server is permitted because the owner requires agents to get their facts through MCP tool calls. A local, self-hosted evaluation workbench (Langfuse) is permitted because the owner requires repeatable, case-by-case evaluation of the agents. It is off the case path, holds development cases only, and is never the audit record.
 
 ## Technical Constraints
 
@@ -44,6 +44,7 @@ A multi-agent system that takes a delinquent borrower's request for help from in
 - **Stack:** FastAPI for the API, LangGraph for orchestration, SQLite for storage, local Ollama for models. Library versions are chosen in each plan.
 - **Models:** run locally through Ollama. The model name and endpoint MUST come from configuration, not code, so models can be swapped.
 - **Agent tools:** agent tools MUST be served over MCP by a local server. Its address and settings MUST come from the environment file, not code.
+- **Evaluation workbench:** traces and evaluation scores MAY be sent only to a self-hosted Langfuse on the same machine, bound to loopback, with its telemetry off. Tracing MUST be off by default and MUST NOT stop, change or materially delay a case. Its address and keys MUST come from the environment file, not code. Held-out cases MUST never be sent to it.
 - **Secrets:** no API keys, tokens, or credentials in the repo or in notebooks.
 - **Rule values:** the supplied rule parameters are illustrative. Each value MUST be confirmed against the primary investor guide before it is treated as correct.
 - **Scope:** Fannie Mae is the core. FHA is the second investor. Disposition (short sale, deed-in-lieu), bankruptcy, foreclosure, voice channels, and real borrower data are out of scope.
@@ -62,4 +63,6 @@ This constitution overrides other practices. Any change needs a short written re
 
 **Amendment 1.2.0 (2026-11-12):** the owner chose an agent-only design (spec 006) with the deterministic functions kept as tools behind an MCP server. Principle VII and Technical Constraints were reworded to allow it. Principles I to VI are unchanged.
 
-**Version**: 1.2.0 | **Ratified**: 2026-11-01 | **Last Amended**: 2026-11-12
+**Amendment 1.3.0 (2026-12-12):** the owner chose a self-hosted Langfuse for agent evaluation (spec 007). Principle VII and Technical Constraints were extended to allow it as a development aid only. Principles I to VI are unchanged.
+
+**Version**: 1.3.0 | **Ratified**: 2026-11-01 | **Last Amended**: 2026-12-12
