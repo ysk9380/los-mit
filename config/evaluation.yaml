@@ -1,0 +1,28 @@
+# Evaluation workbench settings (spec 007). Read only by scripts/eval_langfuse.py and tests.
+# reviewed_by / reviewed_on: a person fills these in (spec 007 T024).
+reviewed_by: null
+reviewed_on: null
+
+# Fixed evaluation sample: development cases only, chosen by coverage (research R10). A run uses exactly these.
+sample_cases:
+  - LM-2026-00001   # S1 temporary, resolved; FHA; approve, standalone partial claim; figures
+  - LM-2026-00012   # S1 temporary, resolved; Freddie Mac; approve, repayment plan; SCRA flag
+  - LM-2026-00067   # S3 permanent; Fannie Mae; deny; second reviewer
+  - LM-2026-00111   # S4 incomplete package; Fannie Mae; incomplete notice
+  - LM-2026-00142   # S5 contradictory documents; FHA; approve, partial claim; conflict finding
+  - LM-2026-00191   # S9 foreclosure sale scheduled; Fannie Mae; approve, Flex Modification
+
+# Answer-key flag -> where it shows in the stored case record (spec 007 T012). Target kinds:
+#   finding_kind: a finding of that kind | scope_flag: in draft.detail.scope_flags
+#   deadline_blocking: a deadline of that name that blocks actions | draft: a true field on the draft
+# A flag with no entry is counted as unmapped, never guessed.
+flag_map:
+  CONTRADICTORY_DOCUMENTS: {finding_kind: CONFLICT}
+  FORECLOSURE_SALE_SCHEDULED: {scope_flag: FORECLOSURE_SALE_SCHEDULED}
+  DUAL_TRACKING_SALE_BLOCKED: {deadline_blocking: DUAL_TRACKING_PROTECTION}
+  SCRA_PROTECTED: {scope_flag: SCRA_ACTIVE_DUTY}
+  DENIAL_REQUIRES_SECOND_REVIEWER: {draft: requires_second_review}
+  # Counted as unmapped (no counterpart confirmed in the case record, T012):
+  #   PRIOR_WORKOUT_ON_FILE
+  #   DISPOSITION_REFERRAL  (a referral to disposition options after a denial; DISPOSITION_REQUESTED means the borrower
+  #                          asked for disposition, which is a different fact)

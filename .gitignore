@@ -11,3 +11,4 @@ web/playwright-report/
 web/test-results/
 .env
 var/
+deploy/langfuse/.env

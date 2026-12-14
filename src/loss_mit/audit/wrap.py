@@ -16,6 +16,15 @@ from typing import Any, Callable
 from .log import AuditLog, LogIntegrityError, dumps, to_jsonable
 
 
+def _tracer():
+    """The optional evaluation tracer (spec 007). A view only: it never changes what is logged, and never raises."""
+    try:
+        from loss_mit import tracing
+        return tracing.current()
+    except Exception:
+        return None
+
+
 @dataclass
 class RunContext:
     log: AuditLog
@@ -65,15 +74,28 @@ def _call(kind: str, name: str, fn: Callable, args: tuple, kwargs: dict) -> Any:
         if isinstance(out, dict) and "__error__" in out:
             raise ToolError(out["__error__"])
         return out
+    tr = _tracer()
+    try:
+        tr and tr.call_start(kind, name, key, inp)
+    except Exception:
+        pass
     tok = _PARENT.set({"key": key, "n": 0})
     try:
         out = _roundtrip(fn(*args, **kwargs))
     except Exception as e:
         _PARENT.reset(tok)
         ctx.log.append(ctx.case_id, kind, ctx.node, name, inp, {"__error__": f"{type(e).__name__}: {e}"}, call_key=key)
+        try:
+            tr and tr.call_end(error=e)
+        except Exception:
+            pass
         raise
     _PARENT.reset(tok)
     ctx.log.append(ctx.case_id, kind, ctx.node, name, inp, out, call_key=key)
+    try:
+        tr and tr.call_end(output=out)
+    except Exception:
+        pass
     return out
 
 
@@ -104,6 +126,12 @@ def log_event(kind: str, name: str, input: Any = None, output: Any = None, rule_
     ctx.counter += 1
     key = ctx.key(f"{kind[0]}{ctx.counter}")
     ctx.log.append(ctx.case_id, kind, ctx.node, name, input, output, rule_refs, citations, call_key=key)
+    if ctx.source is None and kind in ("AGENT_STEP", "AGENT_STOP"):
+        try:
+            tr = _tracer()
+            tr and tr.event(kind, name, input, output)
+        except Exception:
+            pass
 
 
 class node_scope:
@@ -116,6 +144,12 @@ class node_scope:
         self._tok = CTX.set(self.ctx)
         c = self.ctx
         c.log.append(c.case_id, "NODE_START", c.node, c.node, call_key=c.key("start"))
+        if c.source is None:                       # replay is never traced
+            try:
+                tr = _tracer()
+                tr and tr.node_start(c.case_id, c.run_no, c.node)
+            except Exception:
+                pass
         return self.ctx
 
     def __exit__(self, et, ev, tb):
@@ -124,5 +158,11 @@ class node_scope:
             if et is None:
                 c.log.append(c.case_id, "NODE_END", c.node, c.node, call_key=c.key("end"))
         finally:
+            if c.source is None:
+                try:
+                    tr = _tracer()
+                    tr and tr.node_end(error=ev)
+                except Exception:
+                    pass
             CTX.reset(self._tok)
         return False

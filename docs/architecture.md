@@ -201,6 +201,13 @@ One local process serving 22 tools over streamable HTTP on loopback. It opens `w
 - `audit/wrap.py` wraps tool and model calls so that logging cannot be forgotten. The in-process test server is isolated from the caller's audit scope, so only the client's call is logged, never the server's inner functions.
 - **Replay** (`GET /cases/{id}/replay`): re-runs the case against logged model and tool results (`ReplayModel`, `ReplayTools`); no server, no model, no case store. A stopped case and its re-run replay too. Logs written before spec 006 remain readable but cannot be replayed (the graph they describe no longer exists).
 
+### 8.1 Tracing to the evaluation workbench (spec 007)
+
+- Optional and off by default (`LOSS_MIT_TRACING`). When on, `audit/wrap.py` also calls a tracer (`src/loss_mit/tracing/`) at each node, model call, tool call and agent step, and the tracer sends one trace per case run to a self-hosted Langfuse on `127.0.0.1` (constitution v1.3.0).
+- The trace is a view: the audit log is unchanged and stays the record of truth; replay is never traced; underscore keys are masked; a Langfuse outage never stops or changes a case (the client exports in the background and nothing on a case's path flushes).
+- Evaluation mode, the only mode in which held-out cases run, forces tracing off.
+- `scripts/eval_langfuse.py` loads a fixed six-case development sample as a Langfuse dataset and scores labelled runs against the answer key with code (`evaluation/scorers.py`). See `docs/evaluation.md`.
+
 ## 9. API (spec 003 and 004)
 
 Spec and routes are exported to `openapi` and the web client is generated from it, with a drift check in tests.

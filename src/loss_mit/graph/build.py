@@ -37,11 +37,21 @@ NODES: dict[str, Callable] = {
 PIPELINE_AFTER_OPTIONS: list[str] = ["letters", "checker"]
 
 
+def _trace_step_done() -> None:
+    """Tell the optional tracer the node's own work is done. A view only; never raises, never touches the audit log."""
+    try:
+        from loss_mit import tracing
+        tracing.current().step_done()
+    except Exception:
+        pass
+
+
 def _wrap(name: str, fn: Callable, env: Env):
     def run(state: CaseState):
         step = int(state.get("step", 0))
         with node_scope(env.log, state["case_id"], state["run_no"], step, name, env.source_log):
             update = dict(fn(state, env) or {})
+            _trace_step_done()                      # the agent span closes before the clock's own calls (spec 007)
             clock_step({**state, **update}, env)   # plain code after every step (FR-018)
         update["step"] = step + 1
         return update

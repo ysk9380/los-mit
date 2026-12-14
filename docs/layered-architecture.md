@@ -140,6 +140,7 @@ These cut through the layers instead of sitting in one.
 | Access control | Layers 3 and 6 | Held-out cases are hidden from the API and the tools. The tool server has no write handle. There is no real authentication; reviewer names are recorded, not verified. |
 | Configuration | `config/`, `.env` | Limits, allow-lists, thresholds and addresses are data. Wording of prompts is in code. |
 | Human decision | Layers 3 and 4 | Only the review endpoint records a decision. No agent, tool or checker has a path to approve, deny, finalize or send. |
+| Tracing and evaluation (spec 007) | `tracing/`, hooked from `audit/wrap.py` | Off by default. When on, the audit wrapper also tells a tracer about each node, model call and tool call, and the tracer sends one trace per case run to a local Langfuse. A view only: it never changes what is logged, never raises into a case, never flushes on a case's path, masks underscore keys, and is forced off in evaluation mode, so held-out cases never reach it. Scoring against the answer key happens only in `scripts/eval_langfuse.py`. |
 
 ## 4. Dependency rules, and where the picture is not strict
 
@@ -153,13 +154,14 @@ The intended rule is that a layer depends only on the layer below it. These are 
 
 ## 5. Process and deployment view
 
-One machine, three local processes, no remote.
+One machine, three local processes, no remote. A fourth group, the evaluation workbench, is optional.
 
 | Process | Started by | Listens on | Opens |
 |---|---|---|---|
 | API (FastAPI, with the graph and the agents in process) | `python -m loss_mit.serve` | The port from `.env` | All stores except `answer_key.db` |
 | MCP tool server | `serve.py`, as a child | `127.0.0.1:8765` (default) | `workflow.db` and `case_inputs.db`, read-only |
 | Ollama | The user | The URL in `LOSS_MIT_OLLAMA_URL` | Models `qwen2.5:7b` and `llama3.2` |
+| Langfuse (optional; spec 007) | The developer, `podman compose -f deploy/langfuse/compose.yml` | `127.0.0.1:3000` (UI and API), `127.0.0.1:9090` (MinIO); nothing else is published | Its own Postgres, ClickHouse, Redis and MinIO volumes; telemetry off |
 
 `serve.py` refuses to start without `LOSS_MIT_MODEL` and `LOSS_MIT_OLLAMA_URL`, and names the setting that is missing. If the tool server is down while a case runs, the case stops with `TOOLS_UNAVAILABLE` and can be re-run.
 

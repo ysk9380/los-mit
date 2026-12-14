@@ -9,6 +9,7 @@ from langgraph.types import Command
 from loss_mit.audit.log import AuditLog
 from loss_mit.workflow.models import DecisionIn, WorkflowError
 from loss_mit.workflow.record import build_record
+from loss_mit import tracing
 from loss_mit.workflow.store import WorkflowStore
 
 from . import guards
@@ -25,9 +26,12 @@ class CaseWorkflowService:
         self.store: WorkflowStore = env.store
         self.log: AuditLog = env.log
         self.graph, self._conn = build_graph(env, checkpoint_path)
+        if not tracing.installed():                 # once per process; off unless .env switches it on (spec 007)
+            tracing.install(tracing.get_tracer())
 
     def close(self) -> None:
         self._conn.close()
+        tracing.shutdown()                           # bounded by LOSS_MIT_LANGFUSE_TIMEOUT_S; never on a case's path
 
     # ---- helpers ------------------------------------------------------------------------------------------
     def _cfg(self, case_id: str, run_no: int) -> dict:

@@ -223,3 +223,42 @@ count was taken after the final assistant edits.
 - Agent and assistant wording is the model's. Agents cannot change the recommendation (it is identical with agents on or off), but the assistant's prose is only checked for sources, numbers and decision words; read the record for anything that matters. Small real-model runs, not rates, are all that has been measured (`specs/005-autonomous-agents/agent-report.md` is a 4-case smoke run).
 - Held-out cases (60) cannot be reached from the API or the web app; they behave exactly like unknown cases.
 - Six imminent-default cases end as "cannot decide" because the rule files define no imminent-default test. That is expected.
+
+## 11. Evaluation workbench (spec 007)
+
+This is optional and local only. A self-hosted Langfuse shows traces of case runs and scores labelled runs of a six-case development sample against the answer key. What the scores mean is in [evaluation.md](evaluation.md).
+
+**Start it once.** It needs Podman with about 8 GB of memory.
+
+```bash
+cp deploy/langfuse/.env.example deploy/langfuse/.env      # fill in every value; generation hints are in the file
+podman compose -f deploy/langfuse/compose.yml --env-file deploy/langfuse/.env up -d
+# put the same project keys in .env: LOSS_MIT_LANGFUSE_PUBLIC_KEY / LOSS_MIT_LANGFUSE_SECRET_KEY
+.venv/bin/python scripts/langfuse_smoke.py --live          # checks the client and the keys
+```
+
+Open http://127.0.0.1:3000 and log in with the `LANGFUSE_INIT_USER_*` values. To stop it, run `podman compose -f deploy/langfuse/compose.yml --env-file deploy/langfuse/.env down`; add `-v` to also delete its data.
+
+**Scored runs** (needs Ollama; a run takes a few minutes):
+
+```bash
+.venv/bin/python scripts/eval_langfuse.py dataset                              # once, or after changing the sample
+.venv/bin/python scripts/eval_langfuse.py run --label qwen2.5-7b-baseline      # labels are unique
+LOSS_MIT_MODEL=llama3.2 .venv/bin/python scripts/eval_langfuse.py run --label llama3.2-main
+.venv/bin/python scripts/eval_langfuse.py status
+```
+
+To compare runs, open **Datasets**, then `loss-mit-dev-…`, select two runs, and compare.
+
+**Traces of normal use.** Set `LOSS_MIT_TRACING=on` in `.env` and restart `python -m loss_mit.serve`. Each case run then appears as one trace named `case`, with its session set to the case id.
+
+- Tracing is off by default.
+- It is forced off when `LOSS_MIT_EVALUATION_MODE=on`.
+- It turns itself off, with one warning, if the keys are missing or the address is not a loopback address.
+- If Langfuse is down, cases run exactly as before. The trace is dropped, and the log shows one exporter error per failed batch.
+
+**Never sent to Langfuse:**
+- held-out cases;
+- underscore keys (`_evidence`, `_full`);
+- the borrower's letter, except inside the hardship agent's spans, where that agent reads it on purpose;
+- anything off this machine.
