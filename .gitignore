@@ -12,3 +12,4 @@ web/test-results/
 .env
 var/
 deploy/langfuse/.env
+.playwright-mcp/

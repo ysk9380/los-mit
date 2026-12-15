@@ -285,3 +285,18 @@ LOSS_MIT_MODEL=claude-sonnet-5-5 python scripts/eval_langfuse.py run --label cla
 ```
 
 Every agent step is a paid API request. The run metadata records the provider and model.
+
+## 13. Seeing how a case ran (execution graph)
+
+`scripts/graph_view.py` writes one local HTML page per state folder. It draws the workflow graph from the compiled LangGraph and highlights the path each case took, from the audit log: nodes visited (blue), where a case is waiting for a person (amber), agents that stopped (red), and the order each edge was taken. Beside it are the step-by-step timings and each agent's tool calls with the model's stated reason.
+
+**From the reviewer app:** open a case and click **Execution graph** at the top. The API serves the page for that case at `GET /cases/{case_id}/execution` (a read-only view of the audit log; reload it to see the latest). Restart the API after updating the code.
+
+**From the command line** (for any state folder, such as an evaluation run's):
+
+```bash
+python scripts/graph_view.py --open                                   # cases in the API's state folder (var/workflow)
+python scripts/graph_view.py --state-dir <folder printed by an eval run> --out var/graph_view/<label>.html --open
+```
+
+The page loads Mermaid from a CDN to draw the graph; the case data stays in the local file.

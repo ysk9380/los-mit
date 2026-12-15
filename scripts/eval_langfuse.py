@@ -279,6 +279,8 @@ def cmd_run(client, cfg: dict, label: str, cases: list[str] | None, *, service_f
     print(f"run {label} on {name}: {status}")
     for k, v in totals.items():
         print(f"  {k}: {v}")
+    print(f"state folder (audit log): {os.environ.get('LOSS_MIT_WORKFLOW_DIR', '')}  "
+          f"-> python scripts/graph_view.py --state-dir <that folder> --open")
     print(f"total time {took / 60:.1f} min")
     print(f"ran {done['n']} of {len(cfg['sample_cases'])} sample cases (development); 0 held-out cases"
           + (f"; {done['failed']} raised an error" if done["failed"] else ""))

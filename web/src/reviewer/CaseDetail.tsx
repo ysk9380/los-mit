@@ -39,6 +39,8 @@ export function CaseDetail() {
     <>
       <p><Link to="/reviewer">All cases</Link></p>
       <h1>Case {id}</h1>
+      <p><a href={`/api/cases/${encodeURIComponent(id)}/execution`} target="_blank" rel="noopener noreferrer">
+        Execution graph</a> <span className="muted">(opens in a new tab: the path this case took, its agents and model calls)</span></p>
       {error && <div role="alert" className="field-error">{error}</div>}
       {c && (
         <>

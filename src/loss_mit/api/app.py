@@ -6,7 +6,7 @@ import threading
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from loss_mit.workflow.models import DecisionIn, WorkflowError
 
@@ -97,6 +97,20 @@ def create_app(service=None) -> FastAPI:
     @app.get("/cases/{case_id}/log")
     def get_log(case_id: str):
         return {"case_id": case_id, "entries": svc().log_entries(case_id)}
+
+    @app.get("/cases/{case_id}/execution", response_class=HTMLResponse, include_in_schema=False)
+    def execution_graph(case_id: str):
+        """The execution graph page for one case (a read-only view of the audit log; reload for the latest)."""
+        from loss_mit.viewer.execution import build_page, graph_shape, summarize
+        s = svc()
+        entries = s.log_entries(case_id)            # refuses an unknown or held-out case like every other read
+        run = s.store.get_run(case_id) or {}
+        agents = [a for n in range(1, int(run.get("run_no") or 1) + 1) for a in s.store.agent_runs(case_id, n)]
+        cases = summarize(entries, agents)
+        if case_id not in cases:
+            raise WorkflowError("CASE_NOT_FOUND", f"no recorded run for {case_id}", 404)
+        nodes, edges = graph_shape(s.graph)
+        return HTMLResponse(build_page(nodes, edges, cases, f"case {case_id}", "· reload the page to see the latest"))
 
     @app.get("/cases/{case_id}/replay")
     def replay_case(case_id: str):
