@@ -25,7 +25,7 @@ def default_service():
     from loss_mit.graph.service import CaseWorkflowService
     from loss_mit.workflow.store import WorkflowStore
     cfg = S.load_settings().env
-    for var in (cfg["model"], cfg["ollama_url"]):
+    for var in llm.required_settings("main"):
         if not os.environ.get(var):
             raise S.SettingsError(f"environment variable {var} is not set: agents are required (see .env.example)")
     model = llm.get_model("main")

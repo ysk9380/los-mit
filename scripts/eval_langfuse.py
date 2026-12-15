@@ -164,7 +164,8 @@ def run_metadata(label: str, **extra) -> dict:
         commit = ""
     rules = sorted(p.name for p in (ROOT / "rules").glob("*.json"))
     env = S.load_settings().env
-    return {"label": label, "main_model": os.environ.get(env["model"], ""),
+    return {"label": label, "provider": os.environ.get(env.get("provider", "LOSS_MIT_MODEL_PROVIDER")) or "ollama",
+            "main_model": os.environ.get(env["model"], ""),
             "checker_model": os.environ.get(env["checker_model"], ""),
             "agents_config_sha256": hashlib.sha256(agents_cfg.read_bytes()).hexdigest()[:12],
             "rule_versions": ",".join(rules), "answer_key_sha256": answer_key_hash()[:12], "git_commit": commit,
@@ -224,10 +225,11 @@ def cmd_run(client, cfg: dict, label: str, cases: list[str] | None, *, service_f
         from loss_mit.graph import llm
         model_check = llm.model_available
     if not model_check():
-        raise Refused("Ollama is not reachable; nothing was run")
+        raise Refused("the model is not available (Ollama not reachable, or no Anthropic API key set); nothing was run")
 
     import logging
     logging.getLogger("mcp").setLevel(logging.WARNING)       # the in-process tool server logs every request at INFO
+    logging.getLogger("httpx").setLevel(logging.WARNING)     # the Anthropic SDK's HTTP client logs every request at INFO
     os.environ["LOSS_MIT_TRACING"] = "on"                    # for this process only
     tracing.reset()
     svc = service_factory()

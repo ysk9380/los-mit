@@ -29,21 +29,45 @@ def env_name(role: str) -> str:
     return S.load_settings().env["checker_model" if role == "checker" else "model"]
 
 
-def get_model(role: str = "main"):
-    """Build the chat model for a role from environment variables. Raises a clear error if one is missing."""
+PROVIDERS = ("ollama", "anthropic")
+
+
+def provider() -> str:
+    """The model provider from the environment: local Ollama by default, the Anthropic API when opted in."""
+    var = S.load_settings().env.get("provider", "LOSS_MIT_MODEL_PROVIDER")
+    p = (os.environ.get(var) or "ollama").strip().lower()
+    if p not in PROVIDERS:
+        raise ModelConfigError(f"environment variable {var} must be one of {', '.join(PROVIDERS)} (got {p!r})")
+    return p
+
+
+def required_settings(role: str = "main") -> list[str]:
+    """The environment variables a role's model needs under the configured provider."""
     cfg = S.load_settings().env
     model_var = cfg["checker_model" if role == "checker" else "model"]
-    model, url = os.environ.get(model_var), os.environ.get(cfg["ollama_url"])
-    for var, val in ((model_var, model), (cfg["ollama_url"], url)):
+    second = cfg.get("anthropic_api_key", "LOSS_MIT_ANTHROPIC_API_KEY") if provider() == "anthropic" else cfg["ollama_url"]
+    return [model_var, second]
+
+
+def get_model(role: str = "main"):
+    """Build the chat model for a role from environment variables. Raises a clear error if one is missing."""
+    model_var, second_var = required_settings(role)
+    model, second = os.environ.get(model_var), os.environ.get(second_var)
+    for var, val in ((model_var, model), (second_var, second)):
         if not val:
             raise ModelConfigError(f"environment variable {var} is not set")
+    if provider() == "anthropic":
+        return ClaudeModel(model=model, api_key=second)
     from langchain_ollama import ChatOllama
-    return ChatOllama(model=model, base_url=url, temperature=0)
+    return ChatOllama(model=model, base_url=second, temperature=0)
 
 
 def model_available() -> bool:
-    """True when Ollama answers on the configured endpoint (used only to decide whether model tests run)."""
+    """True when the configured provider can be used (used only to decide whether model tests and runs go ahead).
+    For the Anthropic API this only checks that a key is set; it does not spend a request."""
     import urllib.request
+    if provider() == "anthropic":
+        return bool(os.environ.get(required_settings("main")[1]))
     url = os.environ.get(S.load_settings().env["ollama_url"]) or "http://localhost:11434"
     try:
         urllib.request.urlopen(url.rstrip("/") + "/api/tags", timeout=2)
@@ -123,7 +147,8 @@ def to_langchain_messages(messages: list[dict]) -> list:
             out.append(HumanMessage(content=m["content"]))
         elif role == "assistant":
             out.append(AIMessage(content=m.get("content", ""), tool_calls=[
-                {"name": tc["name"], "args": tc["args"], "id": tc["id"], "type": "tool_call"} for tc in m.get("tool_calls", [])]))
+                {"name": tc["name"], "args": tc["args"], "id": tc["id"], "type": "tool_call"} for tc in m.get("tool_calls", [])],
+                additional_kwargs={"blocks": m["blocks"]} if m.get("blocks") else {}))
         elif role == "tool":
             out.append(ToolMessage(content=m["content"], tool_call_id=m["tool_call_id"], name=m.get("name")))
         else:
@@ -141,7 +166,11 @@ def chat_with_tools(model, messages: list[dict], tool_specs: list[dict], label: 
         calls = [{"name": tc["name"], "args": tc.get("args") or {}, "id": tc.get("id") or f"call_{i}"}
                  for i, tc in enumerate(getattr(reply, "tool_calls", None) or [])]
         content = reply.content if isinstance(reply.content, str) else str(reply.content or "")
-        return {"model": model_name, "content": content, "tool_calls": calls}
+        out = {"model": model_name, "content": content, "tool_calls": calls}
+        blocks = (getattr(reply, "additional_kwargs", None) or {}).get("blocks")
+        if blocks:      # provider blocks that must be sent back unchanged (Claude thinking blocks)
+            out["blocks"] = blocks
+        return out
 
     return _run(model_name_of(model), messages, tool_specs)
 
@@ -171,6 +200,98 @@ class FakeAgentModel:
                     {"name": tc["name"], "args": tc.get("args", {}), "id": f"call_{n}_{i}", "type": "tool_call"}
                     for i, tc in enumerate(turn.get("tool_calls", []))])
         return _Bound()
+
+
+class ClaudeModel:
+    """The Anthropic API behind the same two calls the agents use on a LangChain model: bind_tools(...).invoke(...) and
+    with_structured_output(...).invoke(...). Opt in with LOSS_MIT_MODEL_PROVIDER=anthropic; synthetic data only.
+
+    Thinking is turned off (the agents' own loop does the step-by-step work and has a time limit per agent): Claude
+    Sonnet 5.5 takes {"type": "between_tools"} for that, other models {"type": "disabled"}. No sampling parameters are
+    sent (current models reject non-default values). Any thinking blocks that still come back are kept on the reply
+    and sent back unchanged on the next step."""
+
+    THINKING_OFF = {"claude-sonnet-5-5": {"type": "between_tools"}}
+    MAX_TOKENS = 8000
+
+    def __init__(self, model: str, api_key: str | None = None, client=None, timeout_s: float = 60.0):
+        self.model = model
+        if client is None:
+            import anthropic
+            client = anthropic.Anthropic(api_key=api_key, timeout=timeout_s, max_retries=2)
+        self._client = client
+
+    def _thinking(self) -> dict:
+        return self.THINKING_OFF.get(self.model, {"type": "disabled"})
+
+    @staticmethod
+    def _to_anthropic(messages: list) -> tuple[str, list[dict]]:
+        """LangChain messages -> (system text, Anthropic messages). Tool results that follow each other go in one user turn."""
+        system, out = [], []
+        for m in messages:
+            t = m.type
+            if t == "system":
+                system.append(m.content)
+            elif t == "human":
+                out.append({"role": "user", "content": [{"type": "text", "text": m.content}]})
+            elif t == "ai":
+                blocks = (m.additional_kwargs or {}).get("blocks")
+                if not blocks:
+                    blocks = ([{"type": "text", "text": m.content}] if m.content else []) + [
+                        {"type": "tool_use", "id": tc["id"], "name": tc["name"], "input": tc.get("args") or {}}
+                        for tc in m.tool_calls]
+                out.append({"role": "assistant", "content": blocks or [{"type": "text", "text": "(no reply)"}]})
+            elif t == "tool":
+                block = {"type": "tool_result", "tool_use_id": m.tool_call_id, "content": str(m.content)}
+                last = out[-1] if out else None
+                if last and last["role"] == "user" and all(b["type"] == "tool_result" for b in last["content"]):
+                    last["content"].append(block)
+                else:
+                    out.append({"role": "user", "content": [block]})
+            else:
+                raise ValueError(f"unknown message type {t}")
+        return "\n\n".join(system), out
+
+    @staticmethod
+    def _check_stop(resp) -> None:
+        if resp.stop_reason in ("refusal", "max_tokens"):
+            raise RuntimeError(f"Claude stopped with {resp.stop_reason}")
+
+    def bind_tools(self, specs: list[dict]):
+        outer = self
+        tools = [{"name": s["function"]["name"], "description": s["function"].get("description", ""),
+                  "input_schema": s["function"].get("parameters") or {"type": "object", "properties": {}}} for s in specs]
+
+        class _Bound:
+            def invoke(self, messages):
+                from langchain_core.messages import AIMessage
+                system, msgs = outer._to_anthropic(messages)
+                resp = outer._client.messages.create(model=outer.model, max_tokens=outer.MAX_TOKENS, system=system,
+                                                     messages=msgs, tools=tools, thinking=outer._thinking())
+                outer._check_stop(resp)
+                text = "".join(b.text for b in resp.content if b.type == "text")
+                calls = [{"name": b.name, "args": dict(b.input or {}), "id": b.id, "type": "tool_call"}
+                         for b in resp.content if b.type == "tool_use"]
+                extra = {}
+                if any(b.type not in ("text", "tool_use") for b in resp.content):
+                    extra["blocks"] = [b.model_dump(mode="json", exclude_none=True) for b in resp.content]
+                return AIMessage(content=text, tool_calls=calls, additional_kwargs=extra)
+        return _Bound()
+
+    def with_structured_output(self, schema):
+        outer = self
+
+        class _Structured:
+            def invoke(self, messages):
+                system = "\n\n".join(c for r, c in messages if r == "system")
+                msgs = [{"role": "user" if r == "human" else "assistant", "content": c} for r, c in messages if r != "system"]
+                resp = outer._client.messages.parse(model=outer.model, max_tokens=outer.MAX_TOKENS, system=system,
+                                                    messages=msgs, output_format=schema, thinking=outer._thinking())
+                outer._check_stop(resp)
+                if resp.parsed_output is None:
+                    raise ValueError("no structured output")
+                return resp.parsed_output
+        return _Structured()
 
 
 class ReplayModel:

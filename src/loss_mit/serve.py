@@ -24,6 +24,12 @@ def parse_env_file(text: str) -> dict[str, str]:
             raise ValueError(f"line {n}: expected KEY=value")
         if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
             value = value[1:-1]
+        elif value.startswith("#"):                 # KEY=   # comment  -> empty, as a shell reads it
+            value = ""
+        else:                                       # KEY=value  # comment  -> value
+            for mark in (" #", "\t#"):
+                value = value.split(mark, 1)[0]
+            value = value.rstrip()
         out[key] = value
     return out
 
@@ -44,7 +50,11 @@ class SettingsMissing(RuntimeError):
 
 def check_agents_configured() -> None:
     """Agents are the only way a case is processed (spec 006): refuse to start without a model and its endpoint."""
-    for var in ("LOSS_MIT_MODEL", "LOSS_MIT_OLLAMA_URL"):
+    provider = (os.environ.get("LOSS_MIT_MODEL_PROVIDER") or "ollama").strip().lower()
+    if provider not in ("ollama", "anthropic"):
+        raise SettingsMissing(f"LOSS_MIT_MODEL_PROVIDER must be ollama or anthropic (got {provider!r}).")
+    second = "LOSS_MIT_ANTHROPIC_API_KEY" if provider == "anthropic" else "LOSS_MIT_OLLAMA_URL"
+    for var in ("LOSS_MIT_MODEL", second):
         if not os.environ.get(var):
             raise SettingsMissing(f"{var} is not set. Agents are required; copy .env.example to .env and set it.")
 

@@ -262,3 +262,26 @@ To compare runs, open **Datasets**, then `loss-mit-dev-…`, select two runs, an
 - underscore keys (`_evidence`, `_full`);
 - the borrower's letter, except inside the hardship agent's spans, where that agent reads it on purpose;
 - anything off this machine.
+
+## 12. Claude models through the Anthropic API (optional)
+
+Local Ollama is the default. To try Claude instead (synthetic data only; constitution v1.4.0), set in `.env`:
+
+```bash
+LOSS_MIT_MODEL_PROVIDER=anthropic
+LOSS_MIT_ANTHROPIC_API_KEY=<your key>     # .env is git-ignored; never put the key in code or config
+LOSS_MIT_MODEL=claude-haiku-5-5           # or claude-sonnet-5-5
+LOSS_MIT_CHECKER_MODEL=claude-haiku-5-5
+```
+
+`LOSS_MIT_OLLAMA_URL` is then not needed. Thinking is off for the agents (Sonnet 5.5 uses `between_tools`, Haiku 5.5 `disabled`) so each step fits the agents' time limits; no sampling parameters are sent.
+
+Evaluation runs (section 11) take the same settings from the shell, one run per model, each with its own label:
+
+```bash
+set -a; source .env; set +a
+LOSS_MIT_MODEL=claude-haiku-5-5  python scripts/eval_langfuse.py run --label claude-haiku-5-5
+LOSS_MIT_MODEL=claude-sonnet-5-5 python scripts/eval_langfuse.py run --label claude-sonnet-5-5
+```
+
+Every agent step is a paid API request. The run metadata records the provider and model.

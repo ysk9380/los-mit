@@ -100,12 +100,13 @@ def run_agent(*, name: str, goal: str, toolbox: Toolbox, answer_model: Type[Base
             break
         res.model = reply.get("model") or res.model        # in a replay this is the model the original run used
         calls = reply["tool_calls"]
+        kept = {"blocks": reply["blocks"]} if reply.get("blocks") else {}   # provider blocks sent back unchanged
         if not calls:
             record(None, {}, True, "(no tool called)", reply["content"])
-            messages += [{"role": "assistant", "content": reply["content"], "tool_calls": []},
+            messages += [{"role": "assistant", "content": reply["content"], "tool_calls": [], **kept},
                          {"role": "user", "content": f"Call a tool, or call {SUBMIT} to finish."}]
             continue
-        messages.append({"role": "assistant", "content": reply["content"], "tool_calls": calls})
+        messages.append({"role": "assistant", "content": reply["content"], "tool_calls": calls, **kept})
         done = False
         for tc in calls:
             tname, targs, tid = tc["name"], tc["args"] or {}, tc["id"]

@@ -23,3 +23,8 @@ def test_the_real_environment_wins_over_the_file(tmp_path, monkeypatch):
     import os
     assert os.environ["LM_T_ONE"] == "from-shell" and os.environ["LM_T_TWO"] == "from-file" and set_now == ["LM_T_TWO"]
     monkeypatch.delenv("LM_T_TWO")
+
+
+def test_inline_comment_after_an_unquoted_value_is_dropped():
+    text = "A=claude-sonnet-5-5        # or claude-haiku-5-5\nB=\"a # b\"\nC=x#y\nD=   # nothing\n"
+    assert parse_env_file(text) == {"A": "claude-sonnet-5-5", "B": "a # b", "C": "x#y", "D": ""}

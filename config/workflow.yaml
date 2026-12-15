@@ -31,3 +31,5 @@ env:
   model: LOSS_MIT_MODEL
   checker_model: LOSS_MIT_CHECKER_MODEL
   ollama_url: LOSS_MIT_OLLAMA_URL
+  provider: LOSS_MIT_MODEL_PROVIDER          # ollama (default) | anthropic
+  anthropic_api_key: LOSS_MIT_ANTHROPIC_API_KEY
