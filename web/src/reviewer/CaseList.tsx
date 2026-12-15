@@ -34,7 +34,9 @@ export function CaseList() {
             <tbody>
               {cases.map((c) => (
                 <tr key={c.case_id}>
-                  <td><Link to={`/reviewer/case/${c.case_id}`}>{c.case_id}</Link></td>
+                  <td><Link to={`/reviewer/case/${c.case_id}`}>{c.case_id}</Link>
+                    <div><a href={`/reviewer/loan/${encodeURIComponent(c.case_id)}`} target="_blank" rel="noopener noreferrer"
+                      aria-label={`Loan information for ${c.case_id} (opens in a new tab)`}>Loan info</a></div></td>
                   <td><span className={`badge ${STATUS_BADGE[c.status] ?? "info"}`}>{c.status === "AGENT_STOPPED" ? "Agent stopped" : words(c.status)}</span>{c.stop_reason && <div>{STOP_TEXT[c.stop_reason] ?? c.stop_reason}</div>}</td>
                   <td>{c.final_outcome ? words(c.final_outcome.replace("OPTION:", "")) : words(c.outcome)}</td>
                   <td>{ageOf(c.created_at)}</td>

@@ -12,3 +12,4 @@ export type CaseList = S["CaseList"];
 export type Finding = S["FindingOut"];
 export type Term = S["TermOut"];
 export type DecisionBody = components["schemas"]["DecisionIn"];
+export type LoanView = S["LoanView"];

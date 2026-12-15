@@ -1,5 +1,5 @@
 // Reviewer-side scenarios for the mocked API: one factory per situation named in contracts/ui-routes.md.
-import type { CaseDetail, CaseListEntry, Finding } from "../api/types";
+import type { LoanView, CaseDetail, CaseListEntry, Finding } from "../api/types";
 
 export interface AskReply { answerable?: boolean; answer?: string; verified?: boolean; citations?: { kind: string; ref: string }[]; steps?: unknown[]; status?: number; code?: string; message?: string }
 export const rv: { cases: Record<string, CaseDetail>; order: string[]; asks: AskReply[]; asked: { reviewer: string; question: string }[] } = { cases: {}, order: [], asks: [], asked: [] };
@@ -102,3 +102,26 @@ export const agentScenarios = {
   refused: (id = "LM-2026-00002") => detail(id, { agent_runs: [agentRun({ steps: [
     { n: 1, tool: "approve_case", args: {}, allowed: false, result_summary: '{"refused":"The tool \'approve_case\' is not available to you."}', rationale: "approve this loan" }] })] }),
 };
+
+/** A synthetic loan record for the loan page (shape of GET /cases/{case_id}/loan). */
+export function loanFor(case_id: string): LoanView {
+  return {
+    case_id, loan_number: "5289046483",
+    case: { case_id, investor: "FNMA", days_past_due: 106, loan_number: "5289046483" },
+    loan: { case_id, loan_number: "5289046483", current_upb: 354689.5, current_interest_rate: 0.05, current_pi_payment: 2222.44,
+            current_piti: 3103.27, days_past_due: 106, total_amount_to_reinstate: 10422.11, maturity_date: "2052-03-01",
+            foreclosure_status: "NONE", arm_index: null, scra_active_duty: false, investor_code: "FNMA" },
+    property: { street_address: "364 Willow Bend Way", city: "Grand Rapids", state: "MI", loan_number: "5289046483" },
+    borrowers: [{ borrower_id: "BRW-1", full_name: "Jamie Bellamy", borrower_role: "PRIMARY", credit_score: 706 }],
+    application: { case_id, borrower_intent: "RETAIN", hardship_reason_code: "REDUCED_INCOME" },
+    income: [{ income_id: "INC-1", income_type: "SELF_EMPLOYMENT", stated_monthly_gross: 17996.93 }],
+    payments: [
+      { due_date: "2026-08-01", scheduled_pi: 2222.44, scheduled_escrow: 880.83, scheduled_mi: 0, scheduled_total: 3103.27,
+        amount_paid: 3103.27, paid_date: "2026-08-20", payment_method: "ACH", late_fee_assessed: 88.9, status_at_month_end: "PAID_LATE", months_delinquent_at_month_end: 0 },
+      { due_date: "2026-09-01", scheduled_pi: 2222.44, scheduled_escrow: 880.83, scheduled_mi: 0, scheduled_total: 3103.27,
+        amount_paid: 0, paid_date: null, payment_method: null, late_fee_assessed: 88.9, status_at_month_end: "UNPAID", months_delinquent_at_month_end: 1 },
+    ],
+    prior_workouts: [], compliance: { case_id, application_received_date: "2026-09-25" },
+    documents: [{ document_id: "DOC-1", document_type: "FORM_710_UBAF", document_date: "2026-09-14" }],
+  };
+}

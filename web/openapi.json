@@ -1160,6 +1160,105 @@
         "title": "LoanIn",
         "type": "object"
       },
+      "LoanView": {
+        "description": "The loan behind a case, as the servicing record holds it (synthetic data). Field sets are open: every column of\nthe record is shown. Document text is left out (it is untrusted and shown only through the case's own views).",
+        "properties": {
+          "application": {
+            "additionalProperties": true,
+            "title": "Application",
+            "type": "object"
+          },
+          "borrowers": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Borrowers",
+            "type": "array"
+          },
+          "case": {
+            "additionalProperties": true,
+            "title": "Case",
+            "type": "object"
+          },
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "compliance": {
+            "additionalProperties": true,
+            "title": "Compliance",
+            "type": "object"
+          },
+          "documents": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "income": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Income",
+            "type": "array"
+          },
+          "loan": {
+            "additionalProperties": true,
+            "title": "Loan",
+            "type": "object"
+          },
+          "loan_number": {
+            "title": "Loan Number",
+            "type": "string"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentRow"
+            },
+            "title": "Payments",
+            "type": "array"
+          },
+          "prior_workouts": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Prior Workouts",
+            "type": "array"
+          },
+          "property": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property"
+          }
+        },
+        "required": [
+          "case_id",
+          "loan_number",
+          "case",
+          "loan",
+          "borrowers",
+          "application",
+          "income",
+          "payments",
+          "prior_workouts",
+          "compliance",
+          "documents"
+        ],
+        "title": "LoanView",
+        "type": "object"
+      },
       "LookupOut": {
         "properties": {
           "as_of_date": {
@@ -1198,6 +1297,131 @@
           "as_of_date"
         ],
         "title": "LookupOut",
+        "type": "object"
+      },
+      "PaymentRow": {
+        "additionalProperties": true,
+        "description": "One month of the loan's payment schedule as recorded by the servicer: what was due and what was paid.",
+        "properties": {
+          "amount_paid": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Paid"
+          },
+          "due_date": {
+            "title": "Due Date",
+            "type": "string"
+          },
+          "late_fee_assessed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late Fee Assessed"
+          },
+          "months_delinquent_at_month_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months Delinquent At Month End"
+          },
+          "paid_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Date"
+          },
+          "payment_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Method"
+          },
+          "scheduled_escrow": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled Escrow"
+          },
+          "scheduled_mi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled Mi"
+          },
+          "scheduled_pi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled Pi"
+          },
+          "scheduled_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled Total"
+          },
+          "status_at_month_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status At Month End"
+          }
+        },
+        "required": [
+          "due_date"
+        ],
+        "title": "PaymentRow",
         "type": "object"
       },
       "PlanChoicesIn": {
@@ -2558,6 +2782,79 @@
           }
         },
         "summary": "Upload"
+      }
+    },
+    "/cases/{case_id}/loan": {
+      "get": {
+        "description": "The loan record behind a case in the workflow (read-only). Unknown and held-out cases are refused.",
+        "operationId": "get_loan_cases__case_id__loan_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Loan",
+        "tags": [
+          "reviewer"
+        ]
       }
     },
     "/cases/{case_id}/log": {

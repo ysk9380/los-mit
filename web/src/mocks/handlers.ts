@@ -1,7 +1,7 @@
 import { http, HttpResponse, type RequestHandler } from "msw";
 import { LOANS, LOOKUP, borrowerView, state } from "./fixtures";
 import { decide, rerun } from "./decision";
-import { listEntry, rv } from "./reviewer-fixtures";
+import { listEntry, loanFor, rv } from "./reviewer-fixtures";
 
 const notFound = () => HttpResponse.json({ error: { code: "CASE_NOT_FOUND", message: "case not found", detail: {} } }, { status: 404 });
 const invalid = (loc: string[], msg: string) =>
@@ -51,6 +51,7 @@ export const reviewerHandlers: RequestHandler[] = [
     const waiting = all.filter((e) => e.waits_on_person);
     return HttpResponse.json({ cases: [...waiting, ...all.filter((e) => !e.waits_on_person)] });
   }),
+  http.get("/api/cases/:id/loan", ({ params }) => (rv.cases[params.id as string] ? HttpResponse.json(loanFor(params.id as string)) : notFound())),
   http.get("/api/cases/:id", ({ params }) => {
     const c = rv.cases[params.id as string];
     return c ? HttpResponse.json(c) : notFound();

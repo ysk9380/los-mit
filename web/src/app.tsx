@@ -4,6 +4,7 @@ import { CaseStatus } from "./borrower/CaseStatus";
 import { IntakeForm } from "./borrower/IntakeForm";
 import { CaseDetail } from "./reviewer/CaseDetail";
 import { CaseList } from "./reviewer/CaseList";
+import { LoanDetail } from "./reviewer/LoanDetail";
 import { ErrorBoundary } from "./ErrorNotice";
 
 function Layout({ children }: { children: React.ReactNode }) {
@@ -47,6 +48,7 @@ export function App() {
         <Route path="/borrower/case/:ref" element={<CaseStatus />} />
         <Route path="/reviewer" element={<CaseList />} />
         <Route path="/reviewer/case/:id" element={<CaseDetail />} />
+        <Route path="/reviewer/loan/:id" element={<LoanDetail />} />
         <Route path="*" element={<p>That page does not exist.</p>} />
       </Routes>
       </ErrorBoundary>

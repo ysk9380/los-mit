@@ -32,7 +32,7 @@ test("the open-flag count is shown for each case", async () => {
   putCase(scenarios.recommended("LM-2026-00001"));
   renderApp("/reviewer");
   const rows = (await screen.findAllByRole("row")).slice(1);
-  const byCase = Object.fromEntries(rows.map((r) => [within(r).getByRole("link").textContent, within(r).getAllByRole("cell").at(-1)?.textContent]));
+  const byCase = Object.fromEntries(rows.map((r) => [within(r).getByRole("link", { name: /^LM-/ }).textContent, within(r).getAllByRole("cell").at(-1)?.textContent]));
   expect(byCase).toEqual({ "LM-2026-00011": "1", "LM-2026-00001": "0" });
 });
 
@@ -50,4 +50,13 @@ test("the typed reviewer name is kept for the session and the page says it is no
   await user.type(screen.getByLabelText(/Your name/), "Dana Reviewer");
   expect(sessionStorage.getItem("reviewer")).toBe("Dana Reviewer");
   expect(screen.getByLabelText(/not authenticated/)).toBeInTheDocument();
+});
+
+test("each row links to the loan information in a new tab", async () => {
+  putCase(scenarios.recommended("LM-2026-00001"));
+  renderApp("/reviewer");
+  const link = await screen.findByRole("link", { name: "Loan information for LM-2026-00001 (opens in a new tab)" });
+  expect(link).toHaveAttribute("href", "/reviewer/loan/LM-2026-00001");
+  expect(link).toHaveAttribute("target", "_blank");
+  expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
 });

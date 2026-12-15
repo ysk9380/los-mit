@@ -27,6 +27,57 @@ class CaseListEntry(BaseModel):
     stop_reason: Optional[str] = None            # set when status is AGENT_STOPPED (spec 006)
 
 
+class PaymentRow(BaseModel):
+    """One month of the loan's payment schedule as recorded by the servicer: what was due and what was paid."""
+    model_config = ConfigDict(extra="allow")
+    due_date: str
+    scheduled_pi: Optional[float] = None
+    scheduled_escrow: Optional[float] = None
+    scheduled_mi: Optional[float] = None
+    scheduled_total: Optional[float] = None
+    amount_paid: Optional[float] = None
+    paid_date: Optional[str] = None
+    payment_method: Optional[str] = None
+    late_fee_assessed: Optional[float] = None
+    status_at_month_end: Optional[str] = None
+    months_delinquent_at_month_end: Optional[int] = None
+
+
+class LoanView(BaseModel):
+    """The loan behind a case, as the servicing record holds it (synthetic data). Field sets are open: every column of
+    the record is shown. Document text is left out (it is untrusted and shown only through the case's own views)."""
+    case_id: str
+    loan_number: str
+    case: dict[str, Any]
+    loan: dict[str, Any]
+    property: Optional[dict[str, Any]] = None
+    borrowers: list[dict[str, Any]]
+    application: dict[str, Any]
+    income: list[dict[str, Any]]
+    payments: list[PaymentRow]
+    prior_workouts: list[dict[str, Any]]
+    compliance: dict[str, Any]
+    documents: list[dict[str, Any]]
+
+
+DOCUMENT_TEXT = {"embedded_text_sample", "extracted_fields", "extracted_fields_json"}
+
+
+def loan_view(case_id: str) -> LoanView:
+    from loss_mit.data.case_repository import CaseRepository
+    from loss_mit.data.reads import get_case_snapshot
+    repo = CaseRepository(caller="api.reviewer")
+    try:
+        snap = get_case_snapshot(case_id, repo).model_dump(mode="json")
+    finally:
+        repo.close()
+    docs = [{k: v for k, v in d.items() if k not in DOCUMENT_TEXT} for d in snap["documents"]]
+    return LoanView(case_id=case_id, loan_number=str(snap["loan"]["loan_number"]), case=snap["case"], loan=snap["loan"],
+                    property=snap["property"], borrowers=snap["borrowers"], application=snap["application"],
+                    income=snap["income"], payments=snap["payments"], prior_workouts=snap["prior_workouts"],
+                    compliance=snap["compliance"], documents=docs)
+
+
 class CaseList(BaseModel):
     cases: list[CaseListEntry]
 
@@ -87,6 +138,17 @@ def build_router(get_svc: Callable[[], Any]) -> APIRouter:
         waiting.sort(key=lambda x: (x["created_at"], x["_row"]))                       # oldest first
         rest.sort(key=lambda x: (x["updated_at"], x["_row"]), reverse=True)            # most recently changed first
         return CaseList(cases=[_entry(store, x) for x in waiting + rest])
+
+    @r.get("/cases/{case_id}/loan", response_model=LoanView, responses={404: {"model": ErrorResponse}})
+    def get_loan(case_id: str):
+        """The loan record behind a case in the workflow (read-only). Unknown and held-out cases are refused."""
+        from loss_mit.data.case_repository import CaseNotFound
+        from loss_mit.workflow.models import WorkflowError
+        get_svc()._run(case_id, "loan")             # the case must be in the workflow; a refusal is logged
+        try:
+            return loan_view(case_id)
+        except CaseNotFound:
+            raise WorkflowError("CASE_NOT_FOUND", "case not found", 404)
 
     @r.post("/cases/{case_id}/ask", response_model=AskOut, responses={404: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
     def ask_case(case_id: str, body: AskIn):

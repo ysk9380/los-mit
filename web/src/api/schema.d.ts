@@ -175,6 +175,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cases/{case_id}/loan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Loan
+         * @description The loan record behind a case in the workflow (read-only). Unknown and held-out cases are refused.
+         */
+        get: operations["get_loan_cases__case_id__loan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cases/{case_id}/log": {
         parameters: {
             query?: never;
@@ -648,6 +668,55 @@ export interface components {
             /** Loan Number */
             loan_number: string;
         };
+        /**
+         * LoanView
+         * @description The loan behind a case, as the servicing record holds it (synthetic data). Field sets are open: every column of
+         *     the record is shown. Document text is left out (it is untrusted and shown only through the case's own views).
+         */
+        LoanView: {
+            /** Application */
+            application: {
+                [key: string]: unknown;
+            };
+            /** Borrowers */
+            borrowers: {
+                [key: string]: unknown;
+            }[];
+            /** Case */
+            case: {
+                [key: string]: unknown;
+            };
+            /** Case Id */
+            case_id: string;
+            /** Compliance */
+            compliance: {
+                [key: string]: unknown;
+            };
+            /** Documents */
+            documents: {
+                [key: string]: unknown;
+            }[];
+            /** Income */
+            income: {
+                [key: string]: unknown;
+            }[];
+            /** Loan */
+            loan: {
+                [key: string]: unknown;
+            };
+            /** Loan Number */
+            loan_number: string;
+            /** Payments */
+            payments: components["schemas"]["PaymentRow"][];
+            /** Prior Workouts */
+            prior_workouts: {
+                [key: string]: unknown;
+            }[];
+            /** Property */
+            property?: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** LookupOut */
         LookupOut: {
             /** As Of Date */
@@ -658,6 +727,36 @@ export interface components {
             hardship_reasons: components["schemas"]["ReasonOut"][];
             /** Required Documents */
             required_documents: components["schemas"]["RequiredDocOut"][];
+        };
+        /**
+         * PaymentRow
+         * @description One month of the loan's payment schedule as recorded by the servicer: what was due and what was paid.
+         */
+        PaymentRow: {
+            /** Amount Paid */
+            amount_paid?: number | null;
+            /** Due Date */
+            due_date: string;
+            /** Late Fee Assessed */
+            late_fee_assessed?: number | null;
+            /** Months Delinquent At Month End */
+            months_delinquent_at_month_end?: number | null;
+            /** Paid Date */
+            paid_date?: string | null;
+            /** Payment Method */
+            payment_method?: string | null;
+            /** Scheduled Escrow */
+            scheduled_escrow?: number | null;
+            /** Scheduled Mi */
+            scheduled_mi?: number | null;
+            /** Scheduled Pi */
+            scheduled_pi?: number | null;
+            /** Scheduled Total */
+            scheduled_total?: number | null;
+            /** Status At Month End */
+            status_at_month_end?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /** PlanChoicesIn */
         PlanChoicesIn: {
@@ -1501,6 +1600,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_loan_cases__case_id__loan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanView"];
                 };
             };
             /** @description Forbidden */
