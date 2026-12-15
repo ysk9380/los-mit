@@ -216,8 +216,13 @@ class LangfuseTracer(Tracer):
         if error is not None:
             obs.update(level="ERROR", status_message=f"{type(error).__name__}: {str(error)[:300]}")
         else:
-            model = output.get("model") if isinstance(output, dict) and isinstance(output.get("model"), str) else None
-            obs.update(output=output, **({"model": model} if model else {}))
+            extra = {}
+            if isinstance(output, dict):
+                if isinstance(output.get("model"), str):
+                    extra["model"] = output["model"]
+                if isinstance(output.get("usage"), dict):     # token counts; Langfuse prices them by model name
+                    extra["usage_details"] = {k: int(v) for k, v in output["usage"].items() if isinstance(v, (int, float))}
+            obs.update(output=output, **extra)
         obs.end()
 
     # ---- shutdown: bounded, off the case path ------------------------------------------------------------------

@@ -286,6 +286,18 @@ LOSS_MIT_MODEL=claude-sonnet-5-5 python scripts/eval_langfuse.py run --label cla
 
 Every agent step is a paid API request. The run metadata records the provider and model.
 
+**Cost per case in Langfuse.** Each model call carries its token counts (also kept in the audit log), and Langfuse multiplies
+them by the model's price. Add the Claude prices once (it skips models already defined, so it is safe to run again):
+
+```bash
+python scripts/langfuse_model_prices.py
+```
+
+Then see the cost under **Tracing → Traces** (the *Total cost* column; one trace per case run, each model call priced in the
+trace), and under **Datasets → (dataset) → Runs** (cost per case and the average per run; **Compare** puts two runs side by
+side). Calls recorded before the prices or the token counts existed show no cost. Ollama models have no price, so they show
+tokens only.
+
 ## 13. Seeing how a case ran (execution graph)
 
 `scripts/graph_view.py` writes one local HTML page per state folder. It draws the workflow graph from the compiled LangGraph and highlights the path each case took, from the audit log: nodes visited (blue), where a case is waiting for a person (amber), agents that stopped (red), and the order each edge was taken. Beside it are the step-by-step timings and each agent's tool calls with the model's stated reason.

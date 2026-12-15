@@ -123,3 +123,55 @@ def test_serve_refuses_claude_without_a_key(monkeypatch):
         check_agents_configured()
     monkeypatch.setenv("LOSS_MIT_ANTHROPIC_API_KEY", "test-key-not-real")
     check_agents_configured()
+
+
+def usage(inp, out, cache_read=0):
+    return SimpleNamespace(input_tokens=inp, output_tokens=out, cache_read_input_tokens=cache_read,
+                           cache_creation_input_tokens=0)
+
+
+def test_token_counts_are_kept_on_both_kinds_of_call():
+    r = reply(TextBlock(type="text", text="done"), stop="end_turn")
+    r.usage = usage(1200, 85, cache_read=300)
+    out = chat_with_tools(ClaudeModel("claude-sonnet-5-5", client=fake([r])), [{"role": "user", "content": "x"}], SPECS, "a")
+    assert out["usage"] == {"input": 1200, "output": 85, "cache_read_input_tokens": 300}
+    bad = SimpleNamespace(stop_reason="end_turn", parsed_output=None, usage=usage(400, 10))
+    good = SimpleNamespace(stop_reason="end_turn", parsed_output=Label(label="X"), usage=usage(410, 12))
+    from loss_mit.audit import wrap
+    seen = {}
+    orig = wrap._roundtrip
+    wrap._roundtrip = lambda o: seen.setdefault("out", orig(o))       # read the logged output (no run context needed)
+    try:
+        assert structured_call(ClaudeModel("claude-haiku-5-5", client=fake([bad, good])), Label, "C.", {}, "c").label == "X"
+    finally:
+        wrap._roundtrip = orig
+    assert seen["out"]["usage"] == {"input": 810, "output": 22}      # the retry's tokens are counted too
+
+
+def test_the_tracer_hands_token_counts_to_langfuse():
+    from loss_mit.tracing.observer import _STATE, LangfuseTracer, _NodeState
+
+    class Obs:
+        def __init__(self):
+            self.kw = {}
+
+        def start_observation(self, **kw):
+            self.child = Obs()
+            return self.child
+
+        def update(self, **kw):
+            self.kw.update(kw)
+
+        def end(self):
+            pass
+
+    node = Obs()
+    tok = _STATE.set(_NodeState(node=node, case_id="C1", run_no=1))
+    try:
+        t = LangfuseTracer(client=None)
+        t.call_start("LLM_CALL", "agent_document", "k1", {})
+        t.call_end(output={"model": "claude-haiku-5-5", "usage": {"input": 900, "output": 40}})
+    finally:
+        _STATE.reset(tok)
+    assert node.child.kw["model"] == "claude-haiku-5-5"
+    assert node.child.kw["usage_details"] == {"input": 900, "output": 40}

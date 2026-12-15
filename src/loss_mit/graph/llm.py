@@ -88,24 +88,61 @@ def model_name_of(model) -> str:
     return str(getattr(model, "model", None) or getattr(model, "model_name", None) or type(model).__name__)
 
 
+def usage_of(reply) -> dict | None:
+    """Token counts on a LangChain reply (`usage_metadata`, filled by ChatOllama and ClaudeModel) as the usage types
+    Langfuse prices: input (not counting cached tokens), output, and cache reads and writes when there are any."""
+    um = getattr(reply, "usage_metadata", None)
+    if not um:
+        return None
+    d = um.get("input_token_details") or {}
+    cr, cc = int(d.get("cache_read") or 0), int(d.get("cache_creation") or 0)
+    out = {"input": max(0, int(um.get("input_tokens") or 0) - cr - cc), "output": int(um.get("output_tokens") or 0)}
+    if cr:
+        out["cache_read_input_tokens"] = cr
+    if cc:
+        out["cache_creation_input_tokens"] = cc
+    return out
+
+
+def add_usage(a: dict | None, b: dict | None) -> dict | None:
+    if not a or not b:
+        return a or b
+    return {k: a.get(k, 0) + b.get(k, 0) for k in {**a, **b}}
+
+
+def _structured_runnable(model, schema):
+    """(runnable, raw): ask for the raw reply too, to read its token counts; a model that cannot (test doubles) is used as is."""
+    try:
+        return model.with_structured_output(schema, include_raw=True), True
+    except TypeError:
+        return model.with_structured_output(schema), False
+
+
 def structured_call(model, schema: Type[BaseModel], instruction: str, quoted_data: Any, label: str) -> Optional[BaseModel]:
     """One schema-constrained call, retried once; returns None if no valid object comes back."""
     messages = build_messages(instruction, quoted_data)
 
     @audited(label, kind="LLM_CALL")
     def _run(model_name: str, schema_name: str, prompt: list) -> dict:
-        err = None
+        err, usage = None, None
+        tokens = lambda: {"usage": usage} if usage else {}          # noqa: E731
         for _ in range(2):
             try:
-                obj = model.with_structured_output(schema).invoke(prompt)
+                runnable, raw = _structured_runnable(model, schema)
+                obj = runnable.invoke(prompt)
+                if raw:
+                    usage = add_usage(usage, usage_of(obj.get("raw")))
+                    if obj.get("parsing_error") is not None:
+                        raise ValueError(f"reply did not match the form: {obj['parsing_error']}")
+                    obj = obj.get("parsed")
                 if isinstance(obj, dict):
                     obj = schema(**obj)
                 if isinstance(obj, schema):
-                    return {"model": model_name, "valid": True, "result": obj.model_dump(mode="json")}
+                    return {"model": model_name, "valid": True, "result": obj.model_dump(mode="json"), **tokens()}
                 err = f"unexpected result type {type(obj).__name__}"
             except Exception as e:  # validation or transport problem
                 err = f"{type(e).__name__}: {e}"
-        return {"model": model_name, "valid": False, "result": None, "error": err}
+        return {"model": model_name, "valid": False, "result": None, "error": err, **tokens()}
 
     out = _run(model_name_of(model), schema.__name__, [list(m) for m in messages])
     return schema(**out["result"]) if out["valid"] else None
@@ -170,6 +207,9 @@ def chat_with_tools(model, messages: list[dict], tool_specs: list[dict], label: 
         blocks = (getattr(reply, "additional_kwargs", None) or {}).get("blocks")
         if blocks:      # provider blocks that must be sent back unchanged (Claude thinking blocks)
             out["blocks"] = blocks
+        usage = usage_of(reply)
+        if usage:       # token counts: kept in the log and priced by Langfuse
+            out["usage"] = usage
         return out
 
     return _run(model_name_of(model), messages, tool_specs)
@@ -253,6 +293,18 @@ class ClaudeModel:
         return "\n\n".join(system), out
 
     @staticmethod
+    def _usage_metadata(resp) -> dict | None:
+        """The reply's token counts in LangChain's form (input_tokens counts cached tokens too)."""
+        u = getattr(resp, "usage", None)
+        if u is None:
+            return None
+        inp, out = int(getattr(u, "input_tokens", 0) or 0), int(getattr(u, "output_tokens", 0) or 0)
+        cr = int(getattr(u, "cache_read_input_tokens", 0) or 0)
+        cc = int(getattr(u, "cache_creation_input_tokens", 0) or 0)
+        return {"input_tokens": inp + cr + cc, "output_tokens": out, "total_tokens": inp + cr + cc + out,
+                "input_token_details": {"cache_read": cr, "cache_creation": cc}}
+
+    @staticmethod
     def _check_stop(resp) -> None:
         if resp.stop_reason in ("refusal", "max_tokens"):
             raise RuntimeError(f"Claude stopped with {resp.stop_reason}")
@@ -275,10 +327,11 @@ class ClaudeModel:
                 extra = {}
                 if any(b.type not in ("text", "tool_use") for b in resp.content):
                     extra["blocks"] = [b.model_dump(mode="json", exclude_none=True) for b in resp.content]
-                return AIMessage(content=text, tool_calls=calls, additional_kwargs=extra)
+                return AIMessage(content=text, tool_calls=calls, additional_kwargs=extra,
+                                 usage_metadata=outer._usage_metadata(resp))
         return _Bound()
 
-    def with_structured_output(self, schema):
+    def with_structured_output(self, schema, include_raw: bool = False):
         outer = self
 
         class _Structured:
@@ -288,6 +341,11 @@ class ClaudeModel:
                 resp = outer._client.messages.parse(model=outer.model, max_tokens=outer.MAX_TOKENS, system=system,
                                                     messages=msgs, output_format=schema, thinking=outer._thinking())
                 outer._check_stop(resp)
+                if include_raw:     # as LangChain models return it, so the caller can count the tokens even on a miss
+                    from langchain_core.messages import AIMessage
+                    return {"raw": AIMessage(content="", usage_metadata=outer._usage_metadata(resp)),
+                            "parsed": resp.parsed_output,
+                            "parsing_error": None if resp.parsed_output is not None else "no structured output"}
                 if resp.parsed_output is None:
                     raise ValueError("no structured output")
                 return resp.parsed_output
