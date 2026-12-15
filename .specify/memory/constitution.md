@@ -41,8 +41,8 @@ A multi-agent system that takes a delinquent borrower's request for help from in
 ## Technical Constraints
 
 - **Languages and tests:** Python with pytest for the backend and agents. The UI is React with TypeScript and talks only to the API.
-- **Stack:** FastAPI for the API, LangGraph for orchestration, SQLite for storage, local Ollama for models. Library versions are chosen in each plan.
-- **Models:** run locally through Ollama. The model name and endpoint MUST come from configuration, not code, so models can be swapped.
+- **Stack:** FastAPI for the API, LangGraph for orchestration, SQLite for storage, local Ollama for models by default. Library versions are chosen in each plan.
+- **Models:** run locally through Ollama by default. The Anthropic API (Claude) MAY be chosen instead as an opt-in provider, for synthetic data only; it MUST never receive real borrower data. The provider, model name, endpoint and API key MUST come from configuration or the environment file, not code, so models can be swapped.
 - **Agent tools:** agent tools MUST be served over MCP by a local server. Its address and settings MUST come from the environment file, not code.
 - **Evaluation workbench:** traces and evaluation scores MAY be sent only to a self-hosted Langfuse on the same machine, bound to loopback, with its telemetry off. Tracing MUST be off by default and MUST NOT stop, change or materially delay a case. Its address and keys MUST come from the environment file, not code. Held-out cases MUST never be sent to it.
 - **Secrets:** no API keys, tokens, or credentials in the repo or in notebooks.
@@ -65,4 +65,6 @@ This constitution overrides other practices. Any change needs a short written re
 
 **Amendment 1.3.0 (2026-12-12):** the owner chose a self-hosted Langfuse for agent evaluation (spec 007). Principle VII and Technical Constraints were extended to allow it as a development aid only. Principles I to VI are unchanged.
 
-**Version**: 1.3.0 | **Ratified**: 2026-11-01 | **Last Amended**: 2026-12-12
+**Amendment 1.4.0 (2026-12-15):** the owner chose to try Claude models (Haiku and Sonnet) through the Anthropic API. Technical Constraints were extended to allow it as an opt-in provider for synthetic data only; local Ollama stays the default. Principles I to VII are unchanged.
+
+**Version**: 1.4.0 | **Ratified**: 2026-11-01 | **Last Amended**: 2026-12-15
